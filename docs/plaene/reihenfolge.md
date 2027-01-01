@@ -489,6 +489,10 @@ Wunsch vom 2026-12-28, gehört zur englischen Fassung (N). Die Orte sind Vorschl
   (UKHO/Admiralty, Lizenz klären), OSM nur für Geometrie; je Hafen zwei bis drei Fotos (Luft, vom Wasser, Ort) mit Urheber und Lizenz; lieber wenige Häfen gut als viele dünn.
 - [ ] **Q3 Schwedische Schären,** Vorschlag eines Nutzers vom 2026-12-29, als drei eigene Gebiete statt einer Küste:
   - **Entschieden 2027-01-01:** Bohuslän (Q3b) zuerst, davor H25.
+  - **Quellen geprüft 2027-01-01:** Tiefen von Sjöfartsverket sind geschützt (Freigabe über die Försvarsmakten), kostenpflichtig und urheberrechtlich geschützt: nicht verwendbar.
+    Tiefen darum wie in Dalmatien aus EMODnet, dazu Echolotspuren aus OpenSeaMap (PDDL) und Richtwerte aus Hafenführern, klar als Richtwerte gekennzeichnet.
+    Höhen: Lantmäteriet Markhöjdmodell 1 m (STAC-API, gebührenfrei, Bedingungen für hochwertige Datensätze, Konto auf Geotorget und Antrag nötig);
+    ersatzweise EMODnet-Geländehöhen wie bisher. Offen: Konto beim Eigner, Bedingungen genau lesen, erster Ort (Vorschlag Käringön).
   - **Q3a Stockholmer Schärengarten:** Sandhamn (KSSS), Vaxholm (Festung), Möja Kyrkviken, Grinda Hemviken, Utö Gruvbryggan, Finnhamn.
   - **Q3b Bohuslän:** Marstrand (Carlsten), Smögen (Smögenbryggan), Fjällbacka (Vetteberget), Käringön, Grundsund; später Mollösund, Hamburgsund, Dyrön, Skärhamn.
   - **Q3c Sankt Anna und Gryt** (nach Q3a und Q3b): zuerst Harstena, später Tyrislöt, Arkösund, Fyrudden, Stegeborg.
