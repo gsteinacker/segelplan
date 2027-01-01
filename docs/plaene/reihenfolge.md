@@ -372,6 +372,7 @@ In Klammern: Zahl der Bilder (web + commons) und was laut Suche fehlt.
 - [ ] **K10 Browser-Tests über 60 s kürzen:** `demoReviere`, `hafenLehrer`, `hafenEssen`, `hafenAufhaengen`, `hafenNeue`.
 - [ ] **K11 Ruckelt es, wenn Hinnerk und Fiete das erste Mal ins Bild kommen?** Rund 35 Netze entstehen in zwei Bildern; auf einem älteren Tablet messen, dann vorab laden (gehört zu J).
 - [x] **K12 Schalter `hafenkino-start` ausbauen.** **Fertig 2026-12-31**, auf dem iPhone vom Eigner abgenommen („top“). Der ältere Eintrag „Neuer Startbildschirm“ bleibt mit Bild in der Liste, steht aber nicht mehr vorn. Dabei behoben: Auf dem Tablet hochkant und dem Telefon quer waren die Namen der Apps in der Leiste abgeschnitten.
+- [ ] **K13 Fahrkern Ostfriesland rot** (gesehen 2027-01-01, schon vor den Häfen nach Fotos, Stand 7f91112): `npx tsx scripts/test-fahrt.ts ostfriesland` meldet „Ablenkung verdreht wird bei 95° benannt“; `npm run pruefen` ist damit nicht grün, der Push hängt.
 
 ## L. Große Themen, einzeln entscheiden
 
