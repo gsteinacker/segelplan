@@ -3002,6 +3002,63 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.close();
     }
   },
+  async hafenKaisMehr() {
+    // Schalter „kais“ in den übrigen Häfen: jede Aufgabe an jedem Platz, mit Namen des Kais; „Mensch über Bord“ einmal. Lemmer und Bremerhaven behalten die Wahl
+    await Promise.all(([['middelfart', 3, 2], ['svendborg', 2, 2], ['lemmer', 0, 0], ['bremerhaven', 0, 0]] as const).map(async ([hafen, kais, boxen]) => {
+      const page = await (await browser.createBrowserContext()).newPage(), errors: string[] = [];
+      await page.setViewport({ width: 1280, height: 800 });
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?hafen=${hafen}&boot=hr352&probe=kais`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'), { timeout: 60000, polling: 300 });
+      const wahl = await page.evaluate(() => { document.querySelector<HTMLElement>('[data-fenster=ort]')!.click(); const s = document.querySelector<HTMLElement>('.sl-liegeplatz'); return !!s && !s.hidden; });
+      if (!kais) { ok(wahl, `${hafen}: Wahl des Liegeplatzes bleibt`); await page.close(); return; }
+      const zeilen = async (thema: string, aufgabe: string, n: number) => {
+        await page.evaluate((t) => { const b = document.querySelector<HTMLElement>('[data-fenster=aufgabe]')!; b.click(); if (!document.querySelector('#startbild [data-thema]')) b.click(); document.querySelector<HTMLElement>(`#startbild [data-thema=${t}]`)!.click(); }, thema);
+        await page.waitForFunction((a, k) => document.querySelectorAll(`.hier[data-aufgabe=${a}]`).length === k, { timeout: 15000, polling: 200 }, aufgabe, n).catch(() => {});
+        return page.evaluate((a) => [...document.querySelectorAll<HTMLElement>(`.hier[data-aufgabe=${a}]`)].map((k) => k.querySelector('.sb-text small')!.textContent!.split(' · ')[0]), aufgabe);
+      };
+      const a = await zeilen('ablegen', 'ablegen', kais), b = await zeilen('box', 'box', boxen), m = await zeilen('mob', 'mob', 1);
+      ok(!wahl && a.length === kais && new Set(a).size === kais, `${hafen}: ohne Wahl, Ablegen an ${kais} Kais (${a.join(' | ')})`);
+      ok(b.length === boxen && new Set(b).size === boxen && m.length === 1, `${hafen}: ${boxen} Boxen mit Namen (${b.join(' | ')}), Mensch über Bord einmal`);
+      ok(!errors.length, `${hafen}: keine Fehler (${errors[0] ?? ''})`); await page.close();
+    }));
+  },
+  async hafenEnno() {
+    // Schalter „enno“ (ADR 0042): an leuchtet die Stelle zum Antippen, und nach einem Fehler geht es ab dem letzten Schritt weiter; aus wie bisher
+    await Promise.all(([['enno', 390, 844], ['enno', 1280, 800], ['-enno', 390, 844]] as const).map(async ([probe, w, h]) => {
+      const page = await (await browser.createBrowserContext()).newPage(), errors: string[] = [], wo = `${probe} ${w}px`;
+      await page.setViewport({ width: w, height: h, isMobile: w < 500, hasTouch: w < 500 });
+      page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
+      await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
+      await page.goto(`${base}hafenkino/?boot=hr352&probe=${probe}`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'), { timeout: 60000, polling: 300 });
+      await page.evaluate(() => document.querySelector<HTMLElement>('#startdock .los')!.click()); await sleep(1300);
+      const zeig = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-zeig]')].filter((e) => e.checkVisibility()).map((e) => e.dataset.leine ?? e.textContent).join('|'));
+      const bis = async (w: string) => { for (let i = 0; i < 40 && await zeig() !== w; i++) await sleep(150); return zeig(); };
+      const fehler = () => page.evaluate(() => [...document.querySelectorAll('#lehrer button')].map((b) => b.textContent).join('|'));
+      // Ablegen von der Muring: eingekuppelt, solange sie sinkt, gibt den Fehler mit den Knöpfen
+      await page.evaluate(() => (window as any).__hafen.lesson('muring-ab')); await sleep(500);
+      if (probe === '-enno') {
+        ok(!(await zeig()), `${wo}: nichts leuchtet`);
+        await page.evaluate(() => (window as any).__hafen.uebungFehler('Probe')); await sleep(200);
+        ok(/Noch einmal/.test(await fehler()) && !/Ab Schritt/.test(await fehler()), `${wo}: nach einem Fehler nur von vorn (${await fehler()})`);
+        await page.close(); return;
+      }
+      ok(await bis('muring') === 'muring', `${wo}: erst leuchtet die Muringleine im Decksplan (${await zeig()})`);
+      await page.evaluate(() => document.querySelector<HTMLElement>('.dk-punkt[data-leine=muring]')!.click());
+      ok(await bis('los') === 'los', `${wo}: dann ihr Knopf (${await zeig()})`);
+      await page.evaluate(() => document.querySelector<HTMLElement>('.tat')!.click());
+      ok(await page.waitForFunction(() => /2 von 3/.test(document.getElementById('lehrstand')!.innerText), { timeout: 15000, polling: 200 }).then(() => true, () => false), `${wo}: Schritt 2`);
+      await page.evaluate(() => (window as any).__hafen.uebungFehler('Probe')); await sleep(200);
+      ok(/Ab Schritt 2\|Von vorn/.test(await fehler()), `${wo}: nach einem Fehler ab Schritt 2 oder von vorn (${await fehler()})`);
+      await page.evaluate(() => ([...document.querySelectorAll('#lehrer button')].find((b) => /Ab Schritt/.test(b.textContent!)) as HTMLElement).click());
+      ok(await page.waitForFunction(() => /bis Schritt 2 gebracht/.test(document.getElementById('lehrer')!.innerText), { timeout: 20000, polling: 100 }).then(() => true, () => false), `${wo}: Enno fährt bis Schritt 2 vor und übergibt`);
+      await sleep(600); await page.keyboard.press('Enter'); await bis('achter-bb');
+      ok(/Achterleinen los/.test(await page.evaluate(() => document.getElementById('lehrer')!.innerText)) && !!(await zeig()), `${wo}: dann geht es dort weiter (${await zeig()})`);
+      ok(!errors.length, `${wo}: keine Fehler (${errors[0] ?? ''})`); await page.close();
+    }));
+  },
   async hafenBelegung() {
     // Belegung (ADR 0035): neben dem Hafen wählen, mehr Boote im Bild, andere Aufgaben; steht in der Adresse
     await Promise.all([[1280, 800], [390, 844]].map(async ([w, h]) => {

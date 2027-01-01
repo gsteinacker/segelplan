@@ -57,8 +57,9 @@ import { Schleusentore } from '../view/schleusentore';
 import { tidenstrom, ueberMittel, wasserstand, type TideLage } from './tide';
 import { rumpfWelle, schiffsWellen, schwellWerte, seegang, seeNach, seeWerte, ueberlagert, type Seegang, type WellenAn } from '../physics/seegang';
 import { istWasser, pointIn, wehtVomKai } from './kai';
-import { ladeSchalter, probeText } from '../ui/schalter';
+import { an, ladeSchalter, probeText } from '../ui/schalter';
 import { aufgabenAuftrag, lehrer as baueLehrer, lesezeit } from './lehrer';
+import { griffJetzt, type Griff } from './zeigen';
 import { eingestellt, schalterzeile, zeile } from './einstellungen';
 import { mitReff, reffText } from '../model/reff';
 import { dauer as arbeitsdauer, Segelarbeit, type Arbeit, type Ereignis, type Lauf } from './segelarbeit';
@@ -484,6 +485,8 @@ const ls = { step: 0, hold: 0, t: 0, turned: 0, lastPsi: 0, done: false, fail: n
   picked: null as number | null, pickedT: 0, askT: 0,
   /** falsche Antworten seit Beginn */
   wrong: 0,
+  /** ab diesem Schritt (ab 1) neu begonnen, davor fuhr der Pilot; 0: von vorn gefahren */
+  ab: 0,
   /** Prüfung: ohne Hilfen, Wind leicht verändert, Bewertung am Ende */
   exam: false,
   /** Gieren, Wellen und Fahrt je Schritt */
@@ -492,7 +495,9 @@ const ls = { step: 0, hold: 0, t: 0, turned: 0, lastPsi: 0, done: false, fail: n
 // Vorführung: Ein Autopilot fährt die Lektion vor, Hebel und Ruder bewegen sich mit
 const demo = { on: false, speed: 1, mem: {} as Record<string, any>,
   /** Haltepunkte: Die Vorführung hält nach jedem Schritt an, bis man „weiter“ drückt */
-  stops: localStorage.getItem('hafen.vorfuehrung.halt') !== 'aus', halted: false };
+  stops: localStorage.getItem('hafen.vorfuehrung.halt') !== 'aus', halted: false,
+  /** im Zeitraffer bis zu diesem Schritt (Index), dann übernimmt man; null: normale Vorführung */
+  bis: null as number | null };
 /** welche Lektion eine Aufgabe vorführt */
 const TASK_DEMO: Partial<Record<TaskId, string>> = { laengsseits: 'ablandig', box: 'box-seitenwind', paeckchen: 'paeckchen', traube: 'paeckchen', boje: 'boje', ablegen: 'vorspring', ankern: 'ankern', mob: 'mob-motor' };
 
@@ -504,7 +509,7 @@ function startLesson(l: HarborLesson, showMe = false, exam = false, vorschau = f
   // Lektionen spielen im Übungshafen
   if (st.harbor !== (l.setup.hafen ?? 'uebung')) setHarbor(l.setup.hafen ?? 'uebung');
   demo.on = showMe && !!PILOTS[l.id];
-  demo.halted = false;
+  demo.halted = false; demo.bis = null;
   ls.exam = exam && !demo.on;
   if (!vorschau) zaehle(demo.on ? 'lektion-vorfuehrung' : ls.exam ? 'lektion-pruefung' : 'lektion-start', l.id);
   demo.speed = 1;
@@ -525,9 +530,42 @@ function startLesson(l: HarborLesson, showMe = false, exam = false, vorschau = f
   renderLesson();
 }
 
+/** Ab diesem Schritt neu beginnen: nur mit Pilot, nicht in Prüfung und Vorführung, und erst, wenn ein Schritt geschafft ist */
+const abSchritt = () => (an('enno') && lesson && PILOTS[lesson.id] && !demo.on && !ls.exam && !ls.done && ls.step > 0 ? ls.step + 1 : null);
+/** Der Pilot fährt die geschafften Schritte unsichtbar schnell noch einmal, dann übernimmt man an der Stelle, an der es hakte */
+function abDiesemSchritt() {
+  const n = abSchritt(), l = lesson;
+  if (!n || !l) return;
+  startLesson(l, true); lehrer.ohneAnsage();
+  demo.bis = n - 1; raffT = 0;
+}
+/** Zeitraffer bis zum gewünschten Schritt, höchstens so viele ms je Bild, damit die Seite bedienbar bleibt (geschätzt) */
+const RAFF_MS = 14, RAFF_DT = 1 / 30;
+let raffT = 0;
+/** länger braucht kein Pilot für eine ganze Übung (scripts/hafen-lektionen.ts), danach lieber von vorn */
+const RAFF_MAX = 600;
+function raffe() {
+  const t0 = performance.now();
+  while (demo.bis !== null && performance.now() - t0 < RAFF_MS) {
+    const s = lesson?.steps[ls.step];
+    if (!lesson || !demo.on) { demo.bis = null; return; }
+    if (ls.step >= demo.bis) {
+      const n = demo.bis + 1;
+      demo.bis = null; demo.on = false; input.bow = 0;
+      Object.assign(ls, { ab: n, picked: null, wrong: 0 }); bumps = 0; maxBump = 0; care.fouls = 0; care.wetGear = 0;
+      renderLesson(); lehrer.uebergib(n);
+      return;
+    }
+    if (ls.fail || raffT > RAFF_MAX) { const l = lesson; demo.bis = null; startLesson(l); showToast('Das hat nicht geklappt. Du beginnst von vorn.', 'info'); return; }
+    // Fragen hat man schon beantwortet
+    if (s?.ask) { ls.picked = s.ask.options.findIndex((o) => o.ok); ls.hold = Infinity; }
+    simuliere(RAFF_DT); raffT += RAFF_DT;
+  }
+}
+
 /** Steuer übernehmen: Vorführung endet, die Lektion läuft von hier aus weiter */
 function takeOver() {
-  if (!demo.on) return;
+  if (!demo.on || demo.bis !== null) return;
   demo.on = false;
   input.bow = 0; // das Bugstrahlruder läuft nur, solange jemand drückt
   showToast('Du hast das Ruder', 'info');
@@ -689,6 +727,8 @@ function grade(): { stars: number; notes: string[] } {
   else notes.push('✓ nie mit Leine im Wasser eingekuppelt');
   if (ls.wrong) { notes.push(`${ls.wrong} falsche Antwort${ls.wrong > 1 ? 'en' : ''}`); stars--; }
   if (groundings) { notes.push(`${groundings}× aufgelaufen`); stars--; }
+  // Die Schritte davor fuhr der Pilot: höchstens zwei Sterne (Setzung)
+  if (ls.ab) { notes.push(`ab Schritt ${ls.ab} gefahren`); stars = Math.min(stars, 2); }
   const werte = lesson?.werte?.(lessonApi());
   if (werte) notes.push(werte);
   notes.push(`Zeit ${fmtTime(ls.t)}`);
@@ -717,7 +757,7 @@ function updateLesson(dt: number) {
     const naechstes = lesson.steps[ls.step]?.traffic;
     if (naechstes) setupTraffic(naechstes);
     // vor einer Frage nicht anhalten: Sie wartet ohnehin auf eine Antwort
-    if (demo.on && demo.stops && ls.step < lesson.steps.length && !lesson.steps[ls.step].ask) demo.halted = true;
+    if (demo.on && demo.bis === null && demo.stops && ls.step < lesson.steps.length && !lesson.steps[ls.step].ask) demo.halted = true;
     if (ls.step >= lesson.steps.length) { ls.done = true; sound.chime(); if (!demo.on) zaehle(ls.exam ? 'pruefung-note' : 'lektion-note', `${lesson.id}:${grade().stars}`); showToast(lesson.setup.mob ? `${MOB_NAME} ist wieder da – nach ${fmtTime(mob.st.since)} im Wasser ✓` : `${lesson.title} ✓`, 'ok'); if (!demo.on) { merkeGeschafft(lesson.id, grade().stars); wimpel(); zaehle('lektion-geschafft', lesson.id, true); } if (lesson.tag === 'Anlegen' || (lesson.tag === 'Segeln' && lesson.setup.task !== 'frei')) { setzeBier(true); } }
     renderLesson();
   }
@@ -887,7 +927,7 @@ function restart() {
   const zone = lesson ? (lz ?? harbor.tasks[st.task].zone ?? null) : (harbor.tasks[st.task].zone ?? null);
   harborView.setZone(zone);
   plan.setZone(zone);
-  Object.assign(ls, { step: 0, hold: 0, t: 0, turned: 0, lastPsi: sim.psi, done: false, fail: null, picked: null, pickedT: 0, askT: 0, wrong: 0, lauf: [] });
+  Object.assign(ls, { step: 0, hold: 0, t: 0, turned: 0, lastPsi: sim.psi, done: false, fail: null, picked: null, pickedT: 0, askT: 0, wrong: 0, ab: 0, lauf: [] });
   demo.halted = false;
   demo.mem = { windFrom: rad(90 - st.windFromDeg) };
   if (schwojen(harbor, st.windFromDeg)) harborView.build(harbor);
@@ -1596,7 +1636,7 @@ document.getElementById('app')!.append(lessonCard);
 /** Segellehrer in Sprechblasen. Die Karte bleibt und geht hinter ⋯ auf */
 const lehrer = baueLehrer({
   ruht: () => einstellen,
-  antworte: pickAnswer, weiter: () => { demo.halted = false; renderLesson(); }, nochmal: () => restart(), jetztDu: () => startLesson(lesson!, false),
+  antworte: pickAnswer, weiter: () => { demo.halted = false; renderLesson(); }, nochmal: () => restart(), ab: abDiesemSchritt, jetztDu: () => startLesson(lesson!, false),
   zeigen: () => { const l = lesson ?? vorbild(); if (!l) return; if (!lesson) merkeZuvor(true); startLesson(l, true); lehrer.ohneAnsage(); },
   starte: (id) => { if (lesson) startLesson(HARBOR_LESSONS.find((l) => l.id === id)!); else starteAufgabe(id as TaskId); }, beende: () => { if (lesson) void verlasseLektion(); else freiWeiter(); },
   hier: () => { const h = lesson && imGewaehltenHafen(lesson); if (h) { zaehle('aufgabe-start', h.aufgabe); void verlasseLektion(h.aufgabe); } },
@@ -1621,7 +1661,7 @@ function zeigeLehrer(a: LessonApi) {
   lehrer.setze({
     id: lesson.id, art: demo.on ? 'vorfuehrung' : ls.exam ? 'pruefung' : 'uebung', schritt: ls.step, von: lesson.steps.length, zeigen: !demo.on && !ls.exam && PILOTS[lesson.id] ? 'Erst zeigen' : null,
     text: !s || (ls.exam && !s.ask) ? null : s.text(a), frage: s?.ask && !ls.done && !ls.fail ? { text: s.ask.q, optionen: s.ask.options, gewaehlt: ls.picked } : null,
-    fehler: ls.fail, haelt: demo.on && demo.halted,
+    fehler: ls.fail, haelt: demo.on && demo.halted, abSchritt: ls.fail ? abSchritt() : null,
     fertig: ls.done ? { text: typeof lesson.outro === 'string' ? lesson.outro : lesson.outro(a), sterne: g?.stars ?? null, notizen: g?.notes ?? [], naechste: (({ id, title } = naechsteUebung(lesson) ?? { id: '', title: '' }) => (id ? { id, titel: title } : null))(), hier: demo.on ? null : imGewaehltenHafen(lesson)?.text ?? null } : null,
   });
 }
@@ -1669,7 +1709,9 @@ function renderLesson() {
     const exam = el('button', { type: 'button', class: `ghost${ls.exam ? ' on' : ''}`, title: ls.exam ? 'Zurück zur Übung mit Anleitung' : 'Prüfung: ohne Anleitung, Wind etwas anders, mit Bewertung am Ende' }, ls.exam ? 'Übung' : '🎓 Prüfung');
     exam.addEventListener('click', () => startLesson(lesson!, false, !ls.exam));
     if (ls.exam) head.splice(1, 0, el('span', { class: 'tag exam' }, 'Prüfung'));
-    head.push(...(PILOTS[lesson.id] ? [show] : []), exam, again, end);
+    const n = abSchritt(), ab = n ? [el('button', { type: 'button', class: 'ghost', title: 'Das Boot fährt die Schritte davor selbst, dann übernimmst du' }, `↺ Ab Schritt ${n}`)] : [];
+    ab[0]?.addEventListener('click', abDiesemSchritt);
+    head.push(...(PILOTS[lesson.id] ? [show] : []), exam, ...ab, again, end);
   }
   // Prüfung: Schritte ohne Anleitung – nur Fragen und das, was schon geschafft ist
   const stepText = (st0: HarborLesson['steps'][number], i: number) => (ls.exam && i >= ls.step && !st0.ask ? `Schritt ${i + 1}` : st0.text(a));
@@ -2559,6 +2601,7 @@ const depthMetric = m.depth.box;
 const toast = document.getElementById('toast')!;
 let toastTimer = 0;
 function showToast(text: string, kind: 'warn' | 'ok' | 'info' = 'info') {
+  if (demo.bis !== null) return; // im Zeitraffer zum Schritt
   if (einstellen) return; // steht dann schon in der Startleiste
   toast.textContent = text;
   toast.className = 'on ' + kind;
@@ -2887,6 +2930,28 @@ function drawWindGauge(env: Environment) {
   );
 }
 
+// ── Enno zeigt, wo man tippt (Schalter „enno“) ─────────────────────────
+let gezeigt: Element[] = [];
+function griffKnoepfe(g: Griff): (Element | null)[] {
+  if (g === 'neutral') return [neutralBtn];
+  if (g === 'ring') return [mobBtn];
+  if (g === 'lampe') return [lampBtn];
+  if (g === 'fockback') return [backBtn, leinenUI.reiter.segel];
+  if (g === 'crew') return [...(wer === null ? leinenUI.crewBtns : [leinenUI.wechsel]), leinenUI.reiter.leinen];
+  // erst die Leine im Decksplan, dann ihr Knopf; die Bucht wählt man über einen eigenen
+  const erst = g.leine.startsWith('bucht') ? leinenUI.bucht : [leinenUI.plan.root.querySelector(`[data-leine="${g.leine}"]`)];
+  return [...(leine !== g.leine ? erst : [g.was === 'tat' ? leinenUI.tat : leinenUI.winsch[g.was === 'dicht' ? 0 : 1]]), leinenUI.reiter.leinen];
+}
+function zeigeGriff() {
+  const g = lesson && an('enno') && !demo.on && !ls.exam && !ls.done && !ls.fail && !einstellen && !lehrer.wartet ? griffJetzt(lesson.id, ls.step, lessonApi()) : null;
+  // der Reiter leuchtet nur, solange die andere Tafel offen ist
+  const neu = (g ? griffKnoepfe(g) : []).filter((e): e is Element => !!e && !(Object.values(leinenUI.reiter).includes(e as HTMLButtonElement) && e.classList.contains('on')));
+  if (neu.length === gezeigt.length && neu.every((e, i) => e === gezeigt[i])) return;
+  for (const e of gezeigt) if (!neu.includes(e)) e.removeAttribute('data-zeig');
+  for (const e of neu) e.setAttribute('data-zeig', '');
+  gezeigt = neu;
+}
+
 // ── Schleife ──────────────────────────────────────────────────────────
 let acc = 0;
 let hudT = 0;
@@ -2895,86 +2960,91 @@ const testHook = { ctl: null as null | ((dt: number) => void), warp: 1 };
 // erstes Bild steht: Ladeanzeige weg
 let ersterRahmen = true;
 stage.onFrame.push(() => { if (ersterRahmen) { ersterRahmen = false; geladen(); } plan.zeichne(st.boat, sim); });
+/** die Welt um sdt Sekunden weiterrechnen; im Bild einmal, im Zeitraffer zu einem Schritt viele Male */
+function simuliere(sdt: number) {
+  acc += sdt;
+  const contacts: Contact[] = [];
+  while (acc >= DT) {
+    if (demo.on && lesson && !ls.done && !ls.fail) {
+      const o = PILOTS[lesson.id](lessonApi(), ls.step, demo.mem, DT);
+      input.throttle = o.throttle; input.rudder = o.rudder; input.bow = o.bow ?? 0;
+      if (o.ring) throwRing();
+      if (o.lampe) { if (!lampe.an) setLampe(true); lampe.zeige(new THREE.Vector3(o.lampe[0], 1, -o.lampe[1])); if (demo.bis !== null) lampe.licht.target.position.set(o.lampe[0], 1, -o.lampe[1]); /* im Zeitraffer folgt das Licht sofort, nicht erst im nächsten Bild */ }
+    }
+    if (testHook.ctl && lesson && !ls.done && !ls.fail) testHook.ctl(DT);
+    // Leine in der Schraube: Der Motor steht, bis sie klariert ist
+    if (engineDead) input.throttle = 0;
+    if (mp.sails) { sim.sheets = { ...st.sheet }; sim.jibHold = backHeld; }
+    if (pendler && traffic) {
+      const neu = pendler.update(DT, traffic, { x: sim.x, y: sim.y, vy: sim.u * Math.sin(sim.psi) + sim.v * Math.cos(sim.psi), loa: st.boat.hull.loa });
+      if (neu) setupTraffic(neu);
+    }
+    if (traffic && (!pendler || pendler.faehrt)) { traffic.update(DT); traffic.observe(sim.x, sim.y, sim.psi); }
+    verkehr?.update(DT, meinBoot(), warnsignal);
+    lastForces = step(mp, sim, input, environment(simTime), obstacles(), DT, contacts, mooring.attachments());
+    checkGybe();
+    segelSchritt(DT);
+    simTime += DT;
+    acc -= DT;
+  }
+  if (demo.on && lesson && (ls.done || ls.fail)) { input.throttle = 0; input.rudder = 0; input.bow = 0; }
+  if (hauling) mooring.haul(hauling.id, hauling.dir, sdt);
+  {
+    // treibende Leinen wandern mit dem Strom und ein wenig mit dem Wind (Faustregel: ≈ 3 % der Windgeschwindigkeit)
+    const env = environment(simTime);
+    mooring.drift = [env.current[0] - 0.03 * env.windSpeed * Math.cos(env.windFrom), env.current[1] - 0.03 * env.windSpeed * Math.sin(env.windFrom)];
+    mooring.depth = waterDepth();
+  }
+  updateSchleuse(sdt);
+  mooring.update(sdt);
+  updateLineSafety(sdt);
+  bierUndScherze(sdt);
+  {
+    const ziel = zuschauerZiel, a = ziel && !demo.on && !finished ? beobachter.sieh({ t: simTime, dt: sdt, abstand: Math.hypot(sim.x - ziel.x, sim.y - ziel.y), fahrt: Math.hypot(sim.u, sim.v) / KN, psi: sim.psi, rueck: sim.u < 0, fest: mooring.anyFast(), segel: !!mp.sails && input.throttle === 0 }) : null;
+    if (a) zuschauer.reagiere(a);
+    vergeblich = mooring.crew.some((c) => /zu viel Fahrt|reicht nicht|zu schnell/.test(c.status)) ? vergeblich + sdt : Math.min(0, vergeblich + sdt);
+    if (vergeblich > 4) { vergeblich = -25; zuschauer.reagiere('leine'); }
+  }
+  // frei gefahren und ohne Rums festgemacht: einmal vorsichtig loben
+  if (st.task === 'frei' && !lesson && !schleuse && liegtT >= 0) {
+    const f = (x: 'vor' | 'achter') => mooring.isFast(`${x}-bb`) || mooring.isFast(`${x}-stb`);
+    liegtT = f('vor') && f('achter') && Math.hypot(sim.u, sim.v) < 0.12 ? liegtT + sdt : 0;
+    if (liegtT > 3) { liegtT = -1; if (maxBump < 0.8 * KN) zuschauer.reagiere('lob'); }
+  }
+  // In der Vorführung fährt der Autopilot, da klagt niemand
+  const klagen = mooring.drainKlagen(), gesagt = new Set(demo.on ? [] : klagen.map((k) => k.zu));
+  if (!demo.on) for (const k of klagen) crewSagt(k.wer, k.text);
+  for (const e of mooring.drain()) {
+    aufzeichnung.merke(simTime, e.includes('in der Schraube') ? 'schraube' : 'leine', e.replace(/ ✓.*| – .*|!.*/, ''), sim, /gerissen|in der Schraube/.test(e));
+    if (e.includes('gerissen')) { blessuren++; zuschauer.reagiere('gerissen'); }
+    else if (e.includes('in der Schraube')) { blessuren++; zuschauer.reagiere('schraube'); }
+    else if (/zu weit|kein Festpunkt|verloren|ausgerauscht/.test(e)) zuschauer.reagiere('leine');
+    if (e.includes('gerissen')) sound.bang(); else if (e.includes('✓')) sound.creak();
+    if (!gesagt.has(e)) showToast(e, e.includes('gerissen') || e.includes('zu weit') ? 'warn' : e.includes('✓') ? 'ok' : 'info');
+    if (e.includes('gerissen')) fluche('gerissen', true); else if (/zu weit|verloren|ausgerauscht/.test(e)) fluche('leine');
+  }
+  aufzeichnung.nimm(simTime, sim);
+  handleContacts(contacts);
+  checkTask(sdt);
+  {
+    const env = environment(simTime);
+    const dirNow = env.windFrom, free = env.windSpeed / Math.max(0.05, shelter);
+    windStreaks.update(sdt, sim.x, sim.y, dirNow, free, harbor.shelters.length ? (x, y) => shelterFactor(harbor.shelters, x, y, dirNow, mp.windH) : null, isWater);
+  }
+  updateLesson(sdt);
+  updateMob(sdt);
+  if (demo.on) { helm.throttle.set(input.throttle); helm.rudder.set(rudderSliderValue()); }
+  track.add(sim.x, sim.y);
+}
 stage.onFrame.push((t, dt) => {
   applyKeys(dt);
+  zeigeGriff();
   updateRaffer(dt);
   if (!st.paused) {
     // Zeitraffer nur in der Vorführung
     // der Segellehrer nennt noch die Aufgabe: Erst loslegen, dann läuft die Zeit
     const sdt = (demo.on && demo.halted) || lehrer.wartet ? 0 : Math.min(dt, 0.1) * (demo.on ? demo.speed : testHook.warp * (raffer ? RAFFER : 1));
-    acc += sdt;
-    const contacts: Contact[] = [];
-    while (acc >= DT) {
-      if (demo.on && lesson && !ls.done && !ls.fail) {
-        const o = PILOTS[lesson.id](lessonApi(), ls.step, demo.mem, DT);
-        input.throttle = o.throttle; input.rudder = o.rudder; input.bow = o.bow ?? 0;
-        if (o.ring) throwRing();
-        if (o.lampe) { if (!lampe.an) setLampe(true); lampe.zeige(new THREE.Vector3(o.lampe[0], 1, -o.lampe[1])); }
-      }
-      if (testHook.ctl && lesson && !ls.done && !ls.fail) testHook.ctl(DT);
-      // Leine in der Schraube: Der Motor steht, bis sie klariert ist
-      if (engineDead) input.throttle = 0;
-      if (mp.sails) { sim.sheets = { ...st.sheet }; sim.jibHold = backHeld; }
-      if (pendler && traffic) {
-        const neu = pendler.update(DT, traffic, { x: sim.x, y: sim.y, vy: sim.u * Math.sin(sim.psi) + sim.v * Math.cos(sim.psi), loa: st.boat.hull.loa });
-        if (neu) setupTraffic(neu);
-      }
-      if (traffic && (!pendler || pendler.faehrt)) { traffic.update(DT); traffic.observe(sim.x, sim.y, sim.psi); }
-      verkehr?.update(DT, meinBoot(), warnsignal);
-      lastForces = step(mp, sim, input, environment(simTime), obstacles(), DT, contacts, mooring.attachments());
-      checkGybe();
-      segelSchritt(DT);
-      simTime += DT;
-      acc -= DT;
-    }
-    if (demo.on && lesson && (ls.done || ls.fail)) { input.throttle = 0; input.rudder = 0; input.bow = 0; }
-    if (hauling) mooring.haul(hauling.id, hauling.dir, sdt);
-    {
-      // treibende Leinen wandern mit dem Strom und ein wenig mit dem Wind (Faustregel: ≈ 3 % der Windgeschwindigkeit)
-      const env = environment(simTime);
-      mooring.drift = [env.current[0] - 0.03 * env.windSpeed * Math.cos(env.windFrom), env.current[1] - 0.03 * env.windSpeed * Math.sin(env.windFrom)];
-      mooring.depth = waterDepth();
-    }
-    updateSchleuse(sdt);
-    mooring.update(sdt);
-    updateLineSafety(sdt);
-    bierUndScherze(sdt);
-    {
-      const ziel = zuschauerZiel, a = ziel && !demo.on && !finished ? beobachter.sieh({ t: simTime, dt: sdt, abstand: Math.hypot(sim.x - ziel.x, sim.y - ziel.y), fahrt: Math.hypot(sim.u, sim.v) / KN, psi: sim.psi, rueck: sim.u < 0, fest: mooring.anyFast(), segel: !!mp.sails && input.throttle === 0 }) : null;
-      if (a) zuschauer.reagiere(a);
-      vergeblich = mooring.crew.some((c) => /zu viel Fahrt|reicht nicht|zu schnell/.test(c.status)) ? vergeblich + sdt : Math.min(0, vergeblich + sdt);
-      if (vergeblich > 4) { vergeblich = -25; zuschauer.reagiere('leine'); }
-    }
-    // frei gefahren und ohne Rums festgemacht: einmal vorsichtig loben
-    if (st.task === 'frei' && !lesson && !schleuse && liegtT >= 0) {
-      const f = (x: 'vor' | 'achter') => mooring.isFast(`${x}-bb`) || mooring.isFast(`${x}-stb`);
-      liegtT = f('vor') && f('achter') && Math.hypot(sim.u, sim.v) < 0.12 ? liegtT + sdt : 0;
-      if (liegtT > 3) { liegtT = -1; if (maxBump < 0.8 * KN) zuschauer.reagiere('lob'); }
-    }
-    // In der Vorführung fährt der Autopilot, da klagt niemand
-    const klagen = mooring.drainKlagen(), gesagt = new Set(demo.on ? [] : klagen.map((k) => k.zu));
-    if (!demo.on) for (const k of klagen) crewSagt(k.wer, k.text);
-    for (const e of mooring.drain()) {
-      aufzeichnung.merke(simTime, e.includes('in der Schraube') ? 'schraube' : 'leine', e.replace(/ ✓.*| – .*|!.*/, ''), sim, /gerissen|in der Schraube/.test(e));
-      if (e.includes('gerissen')) { blessuren++; zuschauer.reagiere('gerissen'); }
-      else if (e.includes('in der Schraube')) { blessuren++; zuschauer.reagiere('schraube'); }
-      else if (/zu weit|kein Festpunkt|verloren|ausgerauscht/.test(e)) zuschauer.reagiere('leine');
-      if (e.includes('gerissen')) sound.bang(); else if (e.includes('✓')) sound.creak();
-      if (!gesagt.has(e)) showToast(e, e.includes('gerissen') || e.includes('zu weit') ? 'warn' : e.includes('✓') ? 'ok' : 'info');
-      if (e.includes('gerissen')) fluche('gerissen', true); else if (/zu weit|verloren|ausgerauscht/.test(e)) fluche('leine');
-    }
-    aufzeichnung.nimm(simTime, sim);
-    handleContacts(contacts);
-    checkTask(sdt);
-    {
-      const env = environment(simTime);
-      const dirNow = env.windFrom, free = env.windSpeed / Math.max(0.05, shelter);
-      windStreaks.update(sdt, sim.x, sim.y, dirNow, free, harbor.shelters.length ? (x, y) => shelterFactor(harbor.shelters, x, y, dirNow, mp.windH) : null, isWater);
-    }
-    updateLesson(sdt);
-    updateMob(sdt);
-    if (demo.on) { helm.throttle.set(input.throttle); helm.rudder.set(rudderSliderValue()); }
-    track.add(sim.x, sim.y);
+    if (demo.bis !== null) raffe(); else simuliere(sdt);
   }
   {
     const gear = Math.abs(input.throttle) < 0.02 ? 0 : Math.sign(input.throttle);
@@ -3159,6 +3229,9 @@ void stage.vorbereiten().then(() => startbild.vorladen());
   lektionen: HARBOR_LESSONS.map((l) => l.id),
   /** Übung als geschafft zeigen (Test, Bilder) */
   aufgabeGeschafft: () => { ergebnis = 'in 2:30.'; finished = true; renderAufgabe(); },
+  /** wie „↺ Ab Schritt n“, auch ohne vorher so weit gefahren zu sein */
+  abSchritt: (n: number) => { ls.step = n - 1; abDiesemSchritt(); },
+  uebungFehler: (grund: string) => { ls.fail = grund; renderLesson(); },
   uebungGeschafft: () => { if (!lesson) return; ls.step = lesson.steps.length; ls.done = true; renderLesson(); },
   lesson: (id: string, show = false, ansage = false) => { startLesson(HARBOR_LESSONS.find((l) => l.id === id)!, show); if (!ansage) lehrer.ohneAnsage(); },
   /** Skipper etwas sagen lassen (Bilder, Test) */

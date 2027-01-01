@@ -18,6 +18,7 @@ import { buildHarbor, boatPoly, depthAt, feuerFarbe, QUAY_Y, TURN_PILE, UEBUNG_M
 import { mindestKette, Mooring } from '../src/hafen/crew';
 import { gehtNicht, HARBOR_LESSONS, SCHWELL_PENDEL, type LessonApi } from '../src/hafen/lessons';
 import { AUFTRAG } from '../src/hafen/lehrer';
+import { ZEIGEN } from '../src/hafen/zeigen';
 import { reihenfolge } from '../src/hafen/uebungsthemen';
 import { hatSkizze } from '../src/hafen/aufgabenskizzen';
 import { PILOTS } from '../src/hafen/pilots';
@@ -120,6 +121,9 @@ if (dran()) {
 if (dran()) {
   // Übungen hinter einem Schalter stehen nur bei eingeschaltetem in der Auswahl; Auftrag und Skizze brauchen sie trotzdem
   const REIHENFOLGE = reihenfolge(), ids = HARBOR_LESSONS.filter((l) => !l.schalter).map((l) => l.id), fehlt = [...ids.filter((i) => REIHENFOLGE.filter((x) => x === i).length !== 1), ...HARBOR_LESSONS.map((l) => l.id).filter((i) => !AUFTRAG[i] || !hatSkizze(i))], fremd = REIHENFOLGE.filter((i) => !ids.includes(i));
+  // Enno zeigt, wo man tippt: nie mehr Regeln als Schritte, keine Übung mit altem Namen
+  const schief = Object.entries(ZEIGEN).filter(([i, r]) => r.length > (HARBOR_LESSONS.find((l) => l.id === i)?.steps.length ?? 0)).map(([i]) => i);
+  report('Ennos Fingerzeige', !schief.length, `${Object.keys(ZEIGEN).length} Übungen${schief.length ? `; passt nicht zu den Schritten: ${schief.join()}` : ''}`);
   report('Übungsauswahl', !fehlt.length && !fremd.length, `${ids.length} Übungen${fehlt.length ? `; unvollständig: ${fehlt.join()}` : ''}${fremd.length ? `; unbekannt: ${fremd.join()}` : ''}`);
 }
 // Fördeby (src/hafen/foerdeby.ts): Nichts steht am Streifen der Leinen, die Bank nicht in Terrasse, Mast oder Jollen, keine Laterne im Wasser oder im Haus am Kai

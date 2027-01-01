@@ -312,7 +312,7 @@ const sideName = (side: number) => (side > 0 ? 'Backbord' : 'Steuerbord');
 const ringStep = (extra: (a: LessonApi) => string): LessonStep => ({
   text: (a) => !a.mob?.inWater
     ? 'Du bist draußen unterwegs, Carla steht achtern. Gleich ruft jemand …'
-    : `„Mensch über Bord!“ – Carla ist an ${sideName(a.mob.fell)} ins Wasser gefallen. Sofort: laut rufen und den Rettungsring werfen (🛟 in der Lektion oder Taste X). Ben hält Ausguck und zeigt ständig auf sie. ${extra(a)}`,
+    : `„Mensch über Bord!“ Carla ist an ${sideName(a.mob.fell)} ins Wasser gefallen. Wirf sofort den Rettungsring (🛟 oder Taste X). ${extra(a)}`,
   check: (a) => !!a.mob && a.mob.ring !== 'none',
 });
 /** Seite, an der Carla liegen soll: egal, Lee oder Luv */
@@ -330,7 +330,7 @@ function pickedUp(a: LessonApi, maxKn = 0.5, side: PickSide = 'any') {
   if (!m || !m.inWater || m.gap <= -0.2 || m.gap >= 2 || Math.abs(m.bx) >= a.p.loa / 2 - 0.4 || a.sog >= maxKn * KN || Math.abs(a.throttle) >= 0.05) return false;
   return onSide(a, side);
 }
-const pickupText = (sails: boolean, side: 'any' | 'lee' | 'luv' = 'any') => (a: LessonApi) => `${sails ? 'Aufschießen' : 'Langsam heranfahren und rechtzeitig auskuppeln'}: Carla soll neben dem Boot liegen, etwa auf Höhe ${a.p.loa > 9 ? 'der Wanten oder des Cockpits' : 'des Cockpits'}, und das Boot steht (unter 0,5 kn). ${side === 'luv' ? 'Hier an der Luvseite.' : side === 'lee' ? 'Sie muss an der Leeseite liegen.' : 'Am besten liegt sie in Lee – dann treibt das Boot zu ihr hin, nicht über sie hinweg.'}`;
+const pickupText = (sails: boolean, side: 'any' | 'lee' | 'luv' = 'any') => (a: LessonApi) => `${sails ? 'Schieß auf' : 'Fahr langsam heran und kupple rechtzeitig aus'}: Carla soll auf Höhe ${a.p.loa > 9 ? 'der Wanten oder des Cockpits' : 'des Cockpits'} neben dem Boot liegen, und das Boot steht.${side === 'luv' ? ' Hier an der Luvseite.' : side === 'lee' ? ' Sie muss an der Leeseite liegen.' : ' Am besten in Lee.'}`;
 function mobFail(sails: boolean) {
   return (a: LessonApi): string | null => {
     const m = a.mob;
@@ -354,14 +354,14 @@ function motoring(kn: number) {
 /** Längsseits bei ablandigem Wind (auch nach dem Manöverplan) */
 const ABLANDIG_STEPS: LessonStep[] = [
   {
-    text: () => 'Lauf die Lücke langsam (≤ 1,5 kn) mit etwa 30° zum Kai an und schick schon jetzt jemanden zur Vorspring („ausbringen“ bei Vorspring).',
+    text: () => 'Lauf langsam (höchstens 1,5 kn) und etwa 30° schräg auf die Lücke zu. Schick schon jetzt jemanden zur Vorspring: „ausbringen“.',
     check: (a) => quayGap(a) < 2.5 && a.sog < 0.8,
   },
-  { text: () => 'Vorspring fest: Die Crew steigt vorn über, sobald die Bordwand höchstens 1 m vom Kai entfernt ist.', check: (a) => fast(a, 'vorspring') },
+  { text: () => 'Halt dich nah am Kai, höchstens 1 m. Dann steigt die Crew über und macht die Vorspring fest.', check: (a) => fast(a, 'vorspring') },
   {
     text: (a) => {
       const l = a.mooring.lines, side = (l.vorspring2.att ? l.vorspring2 : l.vorspring).side > 0 ? 'Steuerbord' : 'Backbord';
-      return `In die Vorspring eindampfen: langsam voraus, Ruder vom Kai weg (${rudderTo(a, side)}). Das Heck kommt an den Kai.`;
+      return `Langsam voraus, Ruder vom Kai weg (${rudderTo(a, side)}). Die Vorspring hält, das Heck kommt an den Kai.`;
     },
     check: (a) => fast(a, 'vorspring') && Math.abs(Math.sin(a.sim.psi)) < 0.14 && quayGap(a) < 0.6,
     hold: 1,
@@ -421,16 +421,16 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     setup: { task: 'frei', wind: { kn: 0, fromDeg: 270, gust: 0 }, start: basin },
     steps: [
       {
-        text: (a) => `Ruder mittschiffs, Gashebel halb zurück (↓). Beobachte das Heck: Es läuft nach ${walkSide(a)} aus, der Bug dreht nach ${otherSide(a)}.`,
+        text: (a) => `Ruder mittschiffs, Gashebel halb zurück. Schau aufs Heck: Es läuft nach ${walkSide(a)} aus.`,
         check: (a) => a.sim.throttle < -0.25 && -a.turned * hand(a) > (10 * Math.PI) / 180,
       },
       {
-        text: (a) => `Jetzt ${rudderTo(a, otherSide(a) as 'Steuerbord' | 'Backbord')} und mehr Fahrt achteraus aufnehmen (Hebel weiter zurück). Ab etwa 1,5 kn Fahrt durchs Wasser greift das Ruder und das Heck geht nach ${otherSide(a)}.`,
+        text: (a) => `Jetzt ${rudderTo(a, otherSide(a) as 'Steuerbord' | 'Backbord')} und mehr Gas zurück. Ab etwa 1,5 kn greift das Ruder, und das Heck geht nach ${otherSide(a)}.`,
         check: (a) => a.sim.u < -1.4 * KN && a.sim.r * hand(a) > (2 * Math.PI) / 180,
         hold: 1,
       },
       {
-        text: () => 'Aufstoppen: Gashebel voraus, bis das Boot steht. Voraus ist der Radeffekt schwach – das Boot läuft fast gerade.',
+        text: () => 'Stopp das Boot auf: Gashebel voraus, bis es steht.',
         check: (a) => a.sog < 0.3 * KN && a.sim.throttle > -0.04, // ausgekuppelt nähert sich der Hebel von hinten nur an null an
         hold: 1,
       },
@@ -450,7 +450,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     },
     steps: [
       {
-        text: () => 'Bring den Bug im grünen Feld zum Stehen – höchstens 2 m vor der Linie (Nordrand des Felds), ohne sie zu überfahren. Nur mit dem Gashebel.',
+        text: () => 'Bring den Bug im grünen Feld zum Stehen, höchstens 2 m vor der Linie. Nur mit dem Gashebel.',
         check: (a) => { const by = pt(a, a.p.loa / 2)[1]; return by > -14 && by <= -12 && a.sog < 0.08; },
         hold: 1,
       },
@@ -470,7 +470,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     },
     steps: [
       {
-        text: (a) => `Dreh das Boot um 180°, ohne dass seine Mitte das Feld um mehr als eine halbe Bootslänge verlässt. ${rudderTo(a, otherSide(a) as 'Steuerbord' | 'Backbord')} lassen. Kurze, kräftige Stöße: voll voraus, bis das Boot knapp ½ kn macht (${zweiRuder(a) ? 'die Ruder wirken erst mit dieser Fahrt' : 'der Schraubenstrahl dreht das Heck'}), dann voll zurück, bis es steht (der Radeffekt dreht weiter) – und wieder von vorn.`,
+        text: (a) => `Dreh das Boot um 180° und bleib dabei im Feld. ${rudderTo(a, otherSide(a) as 'Steuerbord' | 'Backbord')} lassen. Dann kräftige Gasstöße: voll voraus bis knapp ½ kn, voll zurück, bis das Boot steht, und wieder von vorn.`,
         check: (a) => Math.abs(a.turned) > (170 * Math.PI) / 180,
       },
     ],
@@ -487,13 +487,13 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     intro: () => 'Auflandiger Wind drückt das Boot an den Kai, vorn und achtern liegen Nachbarn. Einfach losfahren geht nicht. Mit der Vorspring schwenkt das Heck ab, dann geht es rückwärts heraus.',
     setup: { task: 'ablegen', wind: { kn: 12, fromDeg: 180, gust: 0.15 } },
     steps: [
-      { text: () => 'Vorleine Stb und Achterleine Stb loswerfen (im Decksplan antippen, dann „los“). Die Springs halten das Boot.', check: (a) => !fast(a, 'vor-stb') && !fast(a, 'achter-stb') },
+      { text: () => 'Wirf Vorleine Stb und Achterleine Stb los: im Decksplan antippen, dann „los“.', check: (a) => !fast(a, 'vor-stb') && !fast(a, 'achter-stb') },
       { text: () => 'Achterspring los – nur die Vorspring bleibt.', check: (a) => !fast(a, 'achterspring') && fast(a, 'vorspring') },
       {
-        text: (a) => `Langsam voraus (≈ ${drehzahlText(a.boat, 0.3)}${a.boat.hull.keel === 'langkiel' ? ', ein Langkiel braucht deutlich mehr – Gas steigern, bis das Heck kommt' : ''}), ${rudderTo(a, 'Steuerbord')} – zum Kai. Das Boot stemmt sich in die Spring, der Bug liegt am Fender, das Heck schwenkt ab. Warte, bis das Boot etwa 30° absteht.`,
+        text: (a) => `Langsam voraus (≈ ${drehzahlText(a.boat, 0.3)}${a.boat.hull.keel === 'langkiel' ? ', mit Langkiel deutlich mehr' : ''}), ${rudderTo(a, 'Steuerbord')}, zum Kai. Das Heck schwenkt ab. Warte auf etwa 30°.`,
         check: (a) => fast(a, 'vorspring') && wrap(Math.PI - a.sim.psi) > (25 * Math.PI) / 180,
       },
-      { text: () => 'Auskuppeln, Vorspring loswerfen (auf Slip – geht von Bord), dann rückwärts aus der Lücke.', check: (a) => noLines(a) && quayGap(a) > 4 },
+      { text: () => 'Auskuppeln, Vorspring los, dann rückwärts aus der Lücke.', check: (a) => noLines(a) && quayGap(a) > 4 },
     ],
     outro: 'Die Spring hält den Bug, Schub und Ruder schwenken das Heck – gegen den Wind, den das Boot frei nicht überwinden könnte.',
   },
@@ -509,10 +509,10 @@ export const HARBOR_LESSONS: HarborLesson[] = [
       { text: () => 'Vorleine Stb und Achterleine Stb loswerfen.', check: (a) => !fast(a, 'vor-stb') && !fast(a, 'achter-stb') },
       { text: () => 'Vorspring los – nur die Achterspring bleibt.', check: (a) => !fast(a, 'vorspring') && fast(a, 'achterspring') },
       {
-        text: (a) => `Kräftig zurück (⅔ bis Vollgas), Ruder mittschiffs. Das Boot stemmt sich in die Achterspring, das Heck liegt am Fender, der Bug schwenkt ab.${hand(a) > 0 ? ' Der Radeffekt zieht das Heck dabei nach Bb vom Kai weg – er arbeitet hier gegen dich, gib etwas mehr Gas.' : ' Der Radeffekt zieht das Heck nach Stb an den Kai – er hilft hier.'} Warte auf etwa 30°.`,
+        text: (a) => `Kräftig zurück (⅔ bis Vollgas), Ruder mittschiffs. Der Bug schwenkt ab.${hand(a) > 0 ? ' Der Radeffekt arbeitet hier gegen dich, gib etwas mehr Gas.' : ''} Warte auf etwa 30°.`,
         check: (a) => fast(a, 'achterspring') && wrap(a.sim.psi - Math.PI) > (25 * Math.PI) / 180,
       },
-      { text: () => 'Auskuppeln, Achterspring loswerfen, dann voraus aus der Lücke.', check: (a) => noLines(a) && quayGap(a) > 4 },
+      { text: () => 'Auskuppeln, Achterspring los, dann voraus aus der Lücke.', check: (a) => noLines(a) && quayGap(a) > 4 },
     ],
     outro: 'Welche Spring besser passt, hängt vom Radeffekt und vom Platz ab: Zum Rückwärtsausfahren die Vorspring, zum Vorwärtsausfahren die Achterspring.',
   },
@@ -527,12 +527,12 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     steps: [
       { text: () => 'Vor- und Achterleine Stb los, dann die Achterspring – nur die Vorspring bleibt.', check: (a) => !fast(a, 'vor-stb') && !fast(a, 'achter-stb') && !fast(a, 'achterspring') && fast(a, 'vorspring') },
       {
-        text: (a) => `So nicht: langsam voraus (≈ ${drehzahlText(a.boat, 0.3)}), aber ${rudderTo(a, 'Backbord')} – vom Kai weg. Beobachte zehn Sekunden: Das Heck bleibt am Kai.`,
+        text: (a) => `Absichtlich falsch: langsam voraus (≈ ${drehzahlText(a.boat, 0.3)}), aber ${rudderTo(a, 'Backbord')}, vom Kai weg. Schau zehn Sekunden zu: Das Heck bleibt am Kai.`,
         check: (a) => a.sim.throttle > 0.2 && a.sim.rudder > 0.3 && wrap(Math.PI - a.sim.psi) < rad(10),
         hold: 10,
       },
       {
-        text: (a) => `Jetzt richtig: ${rudderTo(a, 'Steuerbord')} – zum Kai. Der Schraubenstrahl trifft das Ruder und schiebt das Heck vom Kai weg. Warte auf etwa 30°.`,
+        text: (a) => `Jetzt richtig: ${rudderTo(a, 'Steuerbord')}, zum Kai. Das Heck geht weg. Warte auf etwa 30°.`,
         check: (a) => fast(a, 'vorspring') && wrap(Math.PI - a.sim.psi) > rad(25),
       },
       { text: () => 'Auskuppeln, Vorspring los, warten, bis sie an Bord ist, dann rückwärts aus der Lücke.', check: (a) => noLines(a) && a.wet === 0 && quayGap(a) > 4 },
@@ -552,12 +552,12 @@ export const HARBOR_LESSONS: HarborLesson[] = [
       fixed: [{ id: 'vor-bb', side: 1, slip: true }, { id: 'achter-bb', side: 1, slip: true }, { id: 'achter-stb', side: -1, slip: true }],
     },
     steps: [
-      { text: () => 'Vorleine los (auf Slip, die Crew holt sie ein) und die Lee-Achterleine (Bb) los.', check: (a) => !fast(a, 'vor-bb') && !fast(a, 'achter-bb') && fast(a, 'achter-stb') },
+      { text: () => 'Vorleine und Lee-Achterleine (Bb) los. Die Achterleine Stb bleibt fest.', check: (a) => !fast(a, 'vor-bb') && !fast(a, 'achter-bb') && fast(a, 'achter-stb') },
       {
-        text: (a) => `Langsam zurück (≈ ${drehzahlText(a.boat, 0.3)}). Die Luv-Achterleine (Stb) hält das Heck gegen den Wind – die Crew fiert sie (gedrückt halten „+ fieren“), damit sie nicht bremst.`,
+        text: (a) => `Langsam zurück (≈ ${drehzahlText(a.boat, 0.3)}). Fier dabei die Achterleine Stb: „fieren“ gedrückt halten, damit sie nicht bremst.`,
         check: (a) => pt(a, -a.p.loa / 2)[0] < a.harbor.piles[0].x + 0.5,
       },
-      { text: () => 'Das Heck ist zwischen den Dalben: jetzt auch die Luv-Achterleine los. Warten, bis sie an Bord ist, dann frei vom Dalben weiter.', check: (a) => noLines(a) && a.wet === 0 && a.sim.x < a.harbor.piles[0].x - a.p.loa / 2 - 2 },
+      { text: () => 'Das Heck ist zwischen den Dalben: jetzt die Achterleine Stb los. Warte, bis sie an Bord ist, dann weiter zurück.', check: (a) => noLines(a) && a.wet === 0 && a.sim.x < a.harbor.piles[0].x - a.p.loa / 2 - 2 },
     ],
     fail: (a) => (a.fouls > 0 ? 'Leine in der Schraube! Beim Rückwärtsfahren treibt eine losgeworfene Achterleine direkt unter das Heck.' : null),
     outro: 'Die Luvleine zuletzt – beim Ab- wie beim Anlegen. Und: Achterleinen auf Slip holt die Crew zügig ein, bevor das Boot rückwärts darüberfährt.',
@@ -582,10 +582,10 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     setup: { task: 'box', wind: { kn: 12, fromDeg: 180, gust: 0.15 } },
     steps: [
       {
-        text: () => 'Fahr langsam vorwärts in die Box und schick die Crew nach achtern. Luv ist Steuerbord (Wind aus Süd): Achterleine Stb zuerst über den Dalben.',
+        text: () => 'Fahr langsam vorwärts in die Box. Der Wind kommt von Steuerbord: Achterleine Stb zuerst über den Dalben.',
         check: (a) => fast(a, 'achter-stb'),
       },
-      { text: () => 'Dann Achterleine Bb über den Lee-Dalben, langsam weiter bis zum Steg und Vorleine fest.', check: (a) => fast(a, 'achter-bb') && (fast(a, 'vor-bb') || fast(a, 'vor-stb')) },
+      { text: () => 'Dann Achterleine Bb über den anderen Dalben. Weiter bis zum Steg, Vorleine fest.', check: (a) => fast(a, 'achter-bb') && (fast(a, 'vor-bb') || fast(a, 'vor-stb')) },
       { text: () => 'Achterleinen belegen (Knopf „belegen“) und auskuppeln.', check: (a) => !a.mooring.lines['achter-stb'].running && !a.mooring.lines['achter-bb'].running && Math.abs(a.sim.throttle) < 0.04, hold: 1 },
     ],
     outro: 'Luv zuerst: Die Luvleine hält gegen den Wind, die Leeleine ist dann nur noch Formsache.',
@@ -607,7 +607,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     },
     steps: [
       {
-        text: (a) => `Rückwärts in die Box, mit genug Fahrt (≥ 1 kn), damit das Ruder greift. Die Crew legt im Vorbeifahren die Vorleinen über die Dalben. ${a.steering === 'pinne' ? 'Achteraus steuert die Pinne andersherum: Pinne zeigt dahin, wohin das Heck nicht gehen soll.' : 'Achteraus: Rad nach Stb → Heck nach Stb.'}`,
+        text: (a) => `Rückwärts in die Box, mit mindestens 1 kn, sonst greift das Ruder nicht. Die Crew legt die Vorleinen über die Dalben. ${a.steering === 'pinne' ? 'Die Pinne zeigt dahin, wohin das Heck nicht soll.' : 'Rad nach Stb: Heck nach Stb.'}`,
         check: (a) => fast(a, 'vor-bb') && fast(a, 'vor-stb'),
       },
       {
@@ -635,14 +635,14 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         { text: 'Gar nicht, erst zum Hauptsteg', ok: false, why: 'Bis jemand vorn übergestiegen ist, hat der Wind das Boot auf den Nachbarn gedrückt.' },
       ]),
       {
-        text: (a) => `Fahr langsam in die Box, der Ausleger liegt an Backbord. Schick die Crew mit der Mittelleine Bb klar. Neben dem Bügel darf das Boot höchstens 0,7 kn laufen.${a.sog > 0.7 * KN && pt(a, a.p.loa / 2)[0] > a.harbor.ausleger![0].bis[0] ? ` ${komma(a.sog / KN)} kn sind zu schnell.` : ''}`,
+        text: (a) => `Fahr langsam in die Box, der Ausleger liegt an Backbord. Mittelleine Bb „ausbringen“. Neben dem Bügel höchstens 0,7 kn.${a.sog > 0.7 * KN && pt(a, a.p.loa / 2)[0] > a.harbor.ausleger![0].bis[0] ? ` ${komma(a.sog / KN)} kn sind zu schnell.` : ''}`,
         check: (a) => fast(a, 'mittel-bb'),
       },
       {
-        text: () => 'Hol die Mittelleine dicht und dampf mit wenig Gas voraus in sie ein. Ruder weg vom Ausleger, nach Steuerbord: Das hält das Boot parallel. Lass die Maschine laufen.',
+        text: () => 'Mittelleine dicht, dann mit wenig Gas voraus hineindampfen, Ruder nach Steuerbord. Lass die Maschine laufen.',
         check: (a) => a.sim.throttle > 0.08 && a.sog < 0.2 * KN && Math.abs(Math.sin(a.sim.psi)) < 0.14 && fast(a, 'mittel-bb'), hold: 4,
       },
-      { text: (a) => `Das Boot liegt ruhig.${STEG_X - pt(a, a.p.loa / 2)[0] > 1 && fast(a, 'mittel-bb') && !fast(a, 'vor-bb') ? ' Der Bug ist noch zu weit vom Steg: Fier die Mittelleine etwas, dann schiebt die Maschine dich heran.' : ''} Jetzt steigt die Crew über den Bug auf den Hauptsteg und belegt beide Vorleinen. Danach auskuppeln.`, check: (a) => fast(a, 'vor-bb') && fast(a, 'vor-stb') && Math.abs(a.sim.throttle) < 0.04, hold: 1 },
+      { text: (a) => `Das Boot liegt ruhig.${STEG_X - pt(a, a.p.loa / 2)[0] > 1 && fast(a, 'mittel-bb') && !fast(a, 'vor-bb') ? ' Der Bug ist noch zu weit vom Steg: Fier die Mittelleine etwas, dann schiebt die Maschine dich heran.' : ''} Beide Vorleinen an den Hauptsteg, danach auskuppeln.`, check: (a) => fast(a, 'vor-bb') && fast(a, 'vor-stb') && Math.abs(a.sim.throttle) < 0.04, hold: 1 },
     ],
     outro: 'Eine Leine von der Mittelklampe reicht, solange die Maschine hineindrückt. Danach fehlt noch die Achterleine: Weil der Ausleger kurz ist, läuft sie von achtern nach vorn und wirkt wie eine Achterspring. Ob ein Ausleger trägt, siehst du an der Breite und am Schwimmer. Im Zweifel bleibt die Crew an Bord.',
   },
@@ -655,11 +655,11 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     setup: { task: 'boje', wind: { kn: 10, fromDeg: BOJE_WIND, gust: 0.1 } },
     steps: [
       {
-        text: (a) => `Fahr in Lee der roten Boje und dreh auf Gegenwindkurs, bis der Wind genau von vorn kommt.${a.boat.hull.keel === 'langkiel' ? ' Dein Boot dreht weit: Hol im Becken aus und fahr den Bogen mit etwa 3 kn, dann greift das Ruder besser.' : ''} Schick die Crew mit dem Bootshaken nach vorn: „ausbringen“ bei Vorleine Stb.`,
+        text: (a) => `Fahr in Lee der roten Boje und dreh den Bug in den Wind.${a.boat.hull.keel === 'langkiel' ? ' Dein Boot dreht weit: Hol aus und fahr den Bogen mit etwa 3 kn.' : ''} Vorleine Stb „ausbringen“: Die Crew geht mit dem Bootshaken nach vorn.`,
         check: (a) => buoyDist(a) < 22 && Math.abs(wrap(a.sim.psi - rad(90 - BOJE_WIND))) < 0.35,
       },
       {
-        text: () => 'Langsam heran. Rechtzeitig auskuppeln oder kurz zurück: Die Boje soll am Bug liegen, wenn das Boot steht. Die Crew pickt sie auf (höchstens 2 m, fast ohne Fahrt) und zieht die Vorleine durch den Ring.',
+        text: () => 'Langsam heran und rechtzeitig auskuppeln: Die Boje soll am Bug liegen, wenn das Boot steht. Die Crew nimmt sie auf.',
         check: (a) => fast(a, 'vor-stb') || fast(a, 'vor-bb'),
       },
       {
@@ -679,11 +679,11 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     setup: { task: 'paeckchen', wind: { kn: 10, fromDeg: 270, gust: 0.1 } },
     steps: [
       {
-        text: () => 'Lauf das Nachbarboot langsam (höchstens 1,5 kn) und fast parallel an, Bug in dieselbe Richtung wie bei ihm. Schick die Crew an Vor- und Achterleine Stb.',
+        text: () => 'Lauf das Nachbarboot fast parallel an, höchstens 1,5 kn. Vor- und Achterleine Stb „ausbringen“.',
         check: (a) => { const z = a.harbor.tasks.paeckchen.zone!; return Math.hypot(a.sim.x - z.x, a.sim.y - z.y) < a.p.loa * 0.8 && a.sog < 0.8; },
       },
       {
-        text: () => 'Aufstoppen, wenn du neben dem Nachbarn liegst. Die Crew steigt über und belegt Vor- und Achterleine.',
+        text: () => 'Stopp neben dem Nachbarn auf. Die Crew steigt über und macht Vor- und Achterleine fest.',
         check: (a) => (fast(a, 'vor-stb') || fast(a, 'vor-bb')) && (fast(a, 'achter-stb') || fast(a, 'achter-bb')),
       },
       {
@@ -706,16 +706,16 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     setup: { task: 'laengsseits', crew: 1, wind: { kn: 10, fromDeg: 0, gust: 0.1 }, start: alongside(-0.95, 4.5, 15, 0.8) },
     steps: [
       {
-        text: () => 'Schick die Crew mit der Mittelleine Bb los („ausbringen“) und lauf langsam, leicht schräg an den Kai heran. Sie steigt mittschiffs über, sobald die Bordwand höchstens 1 m vom Kai ist.',
+        text: () => 'Mittelleine Bb „ausbringen“ und langsam, leicht schräg an den Kai. Die Crew steigt über, sobald er höchstens 1 m weg ist.',
         check: (a) => fast(a, 'mittel-bb'),
       },
       {
-        text: (a) => `Eindampfen: langsam voraus (${drehzahlText(a.boat, 0.2, 0.3)}). Die Leine hält, das Boot zieht sich an den Kai. Geht der Bug weg, ${rudderTo(a, 'Backbord')} – zum Kai; geht das Heck weg, Ruder vom Kai weg.`,
+        text: (a) => `Langsam voraus (${drehzahlText(a.boat, 0.2, 0.3)}): Die Leine zieht das Boot an den Kai. Geht der Bug weg, ${rudderTo(a, 'Backbord')}. Geht das Heck weg, andersherum.`,
         check: (a) => fast(a, 'mittel-bb') && a.sim.throttle > 0.1 && quayGap(a) < 0.6 && Math.abs(Math.sin(a.sim.psi)) < 0.17,
         hold: 3,
       },
       {
-        text: () => 'Das Boot liegt. Jetzt Vor- und Achterleine Bb – die Crew ist an Land, du wirfst ihr die Leinen zu. Dann auskuppeln.',
+        text: () => 'Das Boot liegt. Jetzt Vor- und Achterleine Bb, dann auskuppeln.',
         check: (a) => fast(a, 'vor-bb') && fast(a, 'achter-bb') && Math.abs(a.sim.throttle) < 0.04,
         hold: 1,
       },
@@ -731,11 +731,11 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     setup: { task: 'laengsseits', crew: 1, wind: { kn: 12, fromDeg: 0, gust: 0.1 }, start: alongside(-0.95, 4.5, 15, 0.8) },
     steps: [
       {
-        text: () => 'Lauf leicht schräg an den Kai und schick die Crew mit der Bucht los („ausbringen“ bei Bucht Heck–Mitte). Sie legt die Bucht um einen Poller zwischen Heck und Mittelklampe; beide Enden bleiben an Bord.',
+        text: () => 'Lauf leicht schräg an den Kai. Bucht Heck–Mitte „ausbringen“: Die Crew legt sie um einen Poller.',
         check: (a) => fast(a, 'bucht'),
       },
       {
-        text: (a) => `Langsam voraus (${drehzahlText(a.boat, 0.2, 0.35)}). Die Bucht stemmt sich gegen den Schub und zieht das Boot an den Kai. Bug geht weg: ${rudderTo(a, 'Backbord')}; Heck geht weg: Ruder vom Kai weg. Halte das Boot ein paar Sekunden parallel am Kai.`,
+        text: (a) => `Langsam voraus (${drehzahlText(a.boat, 0.2, 0.35)}). Geht der Bug weg, ${rudderTo(a, 'Backbord')}. Geht das Heck weg, andersherum. Halte das Boot ein paar Sekunden parallel am Kai.`,
         check: (a) => fast(a, 'bucht') && a.sim.throttle > 0.1 && quayGap(a) < 0.6 && Math.abs(Math.sin(a.sim.psi)) < 0.17,
         hold: 3,
       },
@@ -777,7 +777,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     steps: [
       { text: () => 'Eine Person an Land schicken (Anna oder Ben antippen, dann „an Land“).', check: (a) => a.mooring.crew.some((c) => !c.aboard) },
       {
-        text: () => `Vorleine umlegen: Vorleine wählen, dann im Bild den blauen Ring an einem Poller etwa ${VERHOL} m weiter vorn antippen. Die Person an Land trägt sie hin.`,
+        text: () => `Leg die Vorleine um: Vorleine wählen, dann im Bild den blauen Ring etwa ${VERHOL} m weiter vorn antippen.`,
         check: (a) => { const l = a.mooring.lines['vor-bb']; return !!l.att && !l.busy && l.att.ax > verholX(a.boat) + a.p.loa / 2 + VERHOL - 1; /* der Poller vom Anfang zählt nicht, auch nicht bei kurzen Booten */ },
       },
       {
@@ -785,7 +785,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         check: (a) => a.sim.x > verholX(a.boat) + VERHOL - 0.6,
       },
       {
-        text: () => 'Achterleine nachholen: umlegen an einen Poller nahe dem Heck, beide Leinen dicht.',
+        text: () => 'Achterleine an einen Poller nahe dem Heck umlegen, dann beide Leinen dicht.',
         check: (a) => { const l = a.mooring.lines['achter-bb']; return !!l.att && !l.busy && Math.abs(l.att.ax - (a.sim.x - a.p.loa / 2)) < 3.5 && quayGap(a) < 0.8; },
         hold: 1,
       },
@@ -805,14 +805,14 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     },
     steps: [
       {
-        text: () => 'Langsam am Dalben vorbei, ihn an Backbord. Vorleine Bb wählen und den blauen Ring am Dalben antippen – die Crew legt sie im Vorbeifahren mit dem Lasso über (höchstens 3 m, langsam). Sobald sie läuft: „belegen“.',
+        text: () => 'Fahr langsam am Dalben vorbei, er liegt an Backbord. Vorleine Bb wählen und den blauen Ring am Dalben antippen. Sobald sie läuft: „belegen“.',
         check: (a) => fast(a, 'vor-bb') && !a.mooring.lines['vor-bb'].running,
       },
       {
-        text: (a) => `Ruder hart zum Dalben (${rudderTo(a, 'Backbord')}) und wenig Gas voraus (${drehzahlText(a.boat, 0.2, 0.35)}). Das Boot dreht um den Dalben. Weiter bis auf Gegenkurs.`,
+        text: (a) => `Wenig Gas voraus (${drehzahlText(a.boat, 0.2, 0.35)}) und Ruder hart zum Dalben (${rudderTo(a, 'Backbord')}). Weiter bis auf Gegenkurs.`,
         check: (a) => Math.abs(a.turned) > rad(160) && fast(a, 'vor-bb'),
       },
-      { text: () => 'Auskuppeln, Vorleine los (auf Slip – die Crew holt sie ein). Erst wenn sie an Bord ist, voraus wegfahren.', check: (a) => noLines(a) && a.wet === 0 && a.sim.u > 0.3 },
+      { text: () => 'Auskuppeln, Vorleine los. Erst wenn sie an Bord ist, voraus wegfahren.', check: (a) => noLines(a) && a.wet === 0 && a.sim.u > 0.3 },
     ],
     fail: (a) => (a.fouls > 0 ? 'Leine in der Schraube! Erst einkuppeln, wenn die Leine an Bord ist.' : null),
     outro: 'Die Leine ersetzt den Drehkreis. Kurze Leine, kleiner Kreis – aber genug Abstand, dass das Heck beim Herumschwingen nicht an den Dalben schlägt.',
@@ -834,7 +834,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         { text: 'An der Mooringboje', ok: false, why: 'Liegt ruhig im Wind, aber ohne Beiboot kommst du abends nicht an Land.' },
       ]),
       {
-        text: () => 'Dann los: langsam vorwärts in die Box, die Crew legt zuerst die Achterleine Stb (Luv) über den Dalben.',
+        text: () => 'Dann los: langsam vorwärts in die Box, zuerst die Achterleine Stb (Luv) über den Dalben.',
         check: (a) => fast(a, 'achter-stb'),
       },
       { text: () => 'Achterleine Bb über den Lee-Dalben, weiter zum Steg und Vorleine fest.', check: (a) => fast(a, 'achter-bb') && (fast(a, 'vor-bb') || fast(a, 'vor-stb')) },
@@ -861,7 +861,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         { text: 'Lose an Deck, damit sie schnell zur Hand ist', ok: false, why: 'Lose Leinen an Deck sind Stolperfallen und rutschen über Bord – direkt in die Schraube.' },
       ]),
       {
-        text: () => 'Jetzt anlegen: parallel neben die Lücke, aufstoppen – der Wind schiebt das Boot an den Kai. Vor- und Achterleine Bb fest, auskuppeln.',
+        text: () => 'Jetzt anlegen: neben der Lücke aufstoppen, der Wind schiebt dich an den Kai. Vor- und Achterleine Bb fest, auskuppeln.',
         check: (a) => fast(a, 'vor-bb') && fast(a, 'achter-bb') && Math.abs(a.sim.throttle) < 0.04,
         hold: 1,
       },
@@ -910,7 +910,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         { text: 'Vorspring', ok: false, why: 'Die Vorspring läuft vom Bug nach achtern und hält gegen Vorausfahrt – gegen den Strom von vorn hilft sie nicht.' },
       ]),
       {
-        text: () => 'Langsam gegen den Strom an den Kai (über Grund fast stehen), Crew an die Vorleine Bb („ausbringen“).',
+        text: () => 'Langsam gegen den Strom an den Kai, bis du fast stehst. Vorleine Bb „ausbringen“.',
         check: (a) => fast(a, 'vor-bb'),
       },
       { text: () => 'Dann Achterleine Bb, auskuppeln.', check: (a) => fast(a, 'vor-bb') && fast(a, 'achter-bb') && Math.abs(a.sim.throttle) < 0.04, hold: 2 },
@@ -971,11 +971,11 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         hold: 1,
       },
       {
-        text: () => 'Anker fallen lassen („fallen“ bei Anker). Das Boot treibt zurück, die Kette läuft aus. Bei 15–25 m (3–5 × 5 m) „belegen“.',
+        text: () => 'Anker antippen, dann „fallen“. Das Boot treibt zurück, die Kette läuft aus. Bei 15 bis 25 m „belegen“.',
         check: (a) => { const l = a.mooring.lines.anker; return !!l.att && !l.running && l.att.length >= 14.5; },
       },
       {
-        text: (a) => `Einfahren: langsam zurück (${drehzahlText(a.boat, 0.3, 0.5)}). Hält der Anker, steht das Boot trotz Gas – die Kette steht steif.`,
+        text: (a) => `Grab den Anker ein: langsam zurück (${drehzahlText(a.boat, 0.3, 0.5)}). Hält er, steht das Boot trotz Gas.`,
         check: (a) => { const l = a.mooring.lines.anker; return !!l.att && !l.running && a.sim.throttle < -0.25 && l.att.tension > 250 && a.sog < 0.2 * KN && !a.mooring.dragging; },
         hold: 4,
       },
@@ -997,7 +997,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     },
     steps: [
       {
-        text: (a) => `Die Yacht voraus kommt näher. Weich nach Steuerbord aus (${rudderTo(a, 'Steuerbord')}), deutlich, so dass sie es sieht, und nimm Fahrt weg (unter 2 kn). Ihr begegnet euch Backbord an Backbord.`,
+        text: (a) => `Die Yacht kommt näher. Weich deutlich nach Steuerbord aus (${rudderTo(a, 'Steuerbord')}) und werde langsamer, unter 2 kn.`,
         check: (a) => !!a.traffic && a.traffic.passed !== 0,
       },
       { text: () => 'Vorbei. Zurück auf die Mitte der Gasse und weiter nach Norden.', check: (a) => !!a.traffic && a.traffic.passed === 1 && a.sim.y > -10 },
@@ -1024,11 +1024,11 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     },
     steps: [
       {
-        text: (a) => `Früh ausrichten: Fahr in das markierte Feld und dreh auf Nord, so dass die Einfahrt genau voraus liegt.${a.sim.y > UEBUNG_MOLE.aussen ? '' : Math.abs(a.sim.x) > 4 ? ` Du bist noch ${Math.round(Math.abs(a.sim.x))} m ${a.sim.x < 0 ? 'westlich' : 'östlich'} der Mitte.` : ' Auf der Mitte. Jetzt Kurs Nord halten.'}`,
+        text: (a) => `Fahr in das markierte Feld und dreh auf Nord: Dann liegt die Einfahrt genau voraus.${a.sim.y > UEBUNG_MOLE.aussen ? '' : Math.abs(a.sim.x) > 4 ? ` Du bist noch ${Math.round(Math.abs(a.sim.x))} m ${a.sim.x < 0 ? 'westlich' : 'östlich'} der Mitte.` : ' Auf der Mitte. Jetzt Kurs Nord halten.'}`,
         check: (a) => (Math.abs(a.sim.x) < 4 && Math.abs(kursAb(a)) < rad(12) && a.sim.y > ANSTEUERUNG.y - ANSTEUERUNG.l / 2) || a.sim.y > UEBUNG_MOLE.aussen, hold: 1.5,
       },
       {
-        text: (a) => `Mit etwa 5 kn gerade hinein. Gegen das Gieren früh und nur wenig Ruder geben, dann gleich wieder zurück.${hinterDerMole(a) ? '' : a.sim.u < EINLAUF_KN * KN ? ` Nur ${komma(a.sim.u / KN)} kn: zu langsam, das Ruder wirkt kaum. Mehr Gas.` : ' Fahrt ist gut, nicht vor der Mole bremsen.'}`,
+        text: (a) => `Mit etwa 5 kn gerade hinein. Gib früh und nur wenig Ruder, dann gleich zurück.${hinterDerMole(a) ? '' : a.sim.u < EINLAUF_KN * KN ? ` Nur ${komma(a.sim.u / KN)} kn: zu langsam, das Ruder wirkt kaum. Mehr Gas.` : ' Fahrt ist gut, nicht vor der Mole bremsen.'}`,
         check: hinterDerMole,
       },
       { text: () => 'Hinter der Mole wird es ruhig. Jetzt Fahrt wegnehmen, auf unter 2 kn.', check: (a) => a.sog < 2 * KN, hold: 1.5 },
@@ -1067,7 +1067,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         { text: 'Jedes rote oder grüne Licht', ok: false, why: 'In der Stadt gibt es auch rote und grüne Lichter, etwa Ampeln und Reklame. Erst der Takt macht ein Licht zum Feuer.' },
       ]),
       {
-        text: (a) => `Lauf zwischen Rot (Backbord) und Grün (Steuerbord) ein, mit höchstens 3 kn. So kannst du stoppen, bevor du etwas Unbeleuchtetes triffst.${a.lauf.length === 2 && a.sog > 3.3 * KN ? ` ${komma(a.sog / KN)} kn sind zu schnell, Gas weg.` : ''}`,
+        text: (a) => `Lauf zwischen Rot (Backbord) und Grün (Steuerbord) ein, mit höchstens 3 kn.${a.lauf.length === 2 && a.sog > 3.3 * KN ? ` ${komma(a.sog / KN)} kn sind zu schnell, Gas weg.` : ''}`,
         check: (a) => hinterDerMole(a) && a.sog < 3.3 * KN,
       },
       ask('Gerade eben, in der Einfahrt: Wie weit war es da vom Bug noch bis zur Kaimauer?', [
@@ -1084,7 +1084,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         { text: 'Auf Ben, damit ich ihn gut sehe', ok: false, why: 'Dann ist Ben geblendet und sieht den Schritt an Land nicht mehr. Das gilt auch für dich, wenn jemand ins Cockpit leuchtet.' },
         { text: 'Aufs helle Deck vor mir', ok: false, why: 'Das weiße Deck wirft das Licht zurück und blendet dich selbst.' },
       ]),
-      { text: () => 'Leg langsam in der Lücke zwischen den beiden Booten am Kai an, Backbordseite an die Mauer, und mach Vor- und Achterleine fest.', check: (a) => (fast(a, 'vor-bb') || fast(a, 'vor-stb')) && (fast(a, 'achter-bb') || fast(a, 'achter-stb')) },
+      { text: () => 'Leg in der Lücke am Kai an, Backbordseite an die Mauer. Vor- und Achterleine fest.', check: (a) => (fast(a, 'vor-bb') || fast(a, 'vor-stb')) && (fast(a, 'achter-bb') || fast(a, 'achter-stb')) },
       { text: () => 'Auskuppeln und stehen bleiben.', check: (a) => Math.abs(a.sim.throttle) < 0.04 && a.sog < 0.2 * KN, hold: 1 },
     ],
     fail: (a) => (anDerMole(a) ? 'Mole berührt. Halte dich in der Mitte zwischen Rot und Grün.' : null),
@@ -1104,12 +1104,12 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     },
     steps: [
       {
-        text: (a) => `Rückwärts in das grüne Feld, das Heck bis knapp 1 m vor die Pier. Achteraus mit genug Fahrt fürs Ruder (≈ 1 kn), kurz vor der Pier mit Gas voraus aufstoppen. ${a.steering === 'pinne' ? 'Pinne zeigt dahin, wohin das Heck nicht gehen soll.' : 'Rad nach Stb → Heck nach Stb.'}`,
+        text: (a) => `Rückwärts in das grüne Feld, mit etwa 1 kn, sonst greift das Ruder nicht. Knapp 1 m vor der Pier mit Gas voraus aufstoppen. ${a.steering === 'pinne' ? 'Die Pinne zeigt dahin, wohin das Heck nicht soll.' : 'Rad nach Stb: Heck nach Stb.'}`,
         check: (a) => sternGap(a) < 1.3 && a.sog < 0.3 * KN && Math.abs(wrap(a.sim.psi + Math.PI / 2)) < rad(25),
         hold: 1,
       },
-      { text: () => 'Achterleinen Bb und Stb an Land: Die Crew steigt übers Heck über.', check: (a) => fast(a, 'achter-bb') && fast(a, 'achter-stb') },
-      { text: () => 'Muringleine aufnehmen („aufnehmen“ bei Muringleine): Wer am Kai steht, reicht die Leitleine herüber, dann geht es mit ihr an Deck nach vorn. Schraube aus, solange sie unter dem Heck hängt. Am Bug dichtholen, bis sie Zug hat.', check: (a) => { const l = a.mooring.lines.muring; return !!l.att && l.att.tension > 200; }, hold: 1 },
+      { text: () => 'Achterleinen Bb und Stb „ausbringen“: Die Crew steigt übers Heck an Land.', check: (a) => fast(a, 'achter-bb') && fast(a, 'achter-stb') },
+      { text: () => 'Gas auf Neutral. Muringleine vorn am Bug antippen, dann „aufnehmen“: Die Crew holt sie nach vorn. Dort „dicht“ halten, bis sie Zug hat.', check: (a) => { const l = a.mooring.lines.muring; return !!l.att && l.att.tension > 200; }, hold: 1 },
       { text: () => 'Achterleinen dicht, auskuppeln. Das Heck bleibt einen Schritt vor der Pier.', check: (a) => Math.abs(a.sim.throttle) < 0.04 && sternGap(a) > 0.05 && sternGap(a) < 1.6, hold: 2 },
     ],
     outro: 'Beim Ablegen fällt die Muringleine zuerst – und sinkt langsam. Wer sofort einkuppelt, fängt sie mit der Schraube. Also: Muring los, ein paar Sekunden warten, dann voraus.',
@@ -1128,7 +1128,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     steps: [
       { text: () => 'Muringleine los (vorn). Sie sinkt zum Grund – das dauert ein paar Sekunden.', check: (a) => !fast(a, 'muring') },
       { text: () => 'Achterleinen los (auf Slip), die Crew holt sie ein.', check: (a) => noLines(a) },
-      { text: () => 'Erst wenn keine Leine mehr im Wasser ist und die Muring unten liegt: langsam voraus, 10 m von der Pier.', check: (a) => a.wet === 0 && sternGap(a) > 10 },
+      { text: () => 'Warte, bis keine Leine mehr im Wasser ist und die Muring unten liegt. Dann langsam voraus, 10 m von der Pier weg.', check: (a) => a.wet === 0 && sternGap(a) > 10 },
     ],
     fail: (a) => (a.fouls > 0 ? 'Muring- oder Achterleine in der Schraube. Erst warten, bis alles unten bzw. an Bord ist.' : null),
     outro: 'Die Muring des Nachbarn liegt ebenso im Wasser: Beim Ein- und Auslaufen nicht über fremde Muringleinen fahren – lieber gerade und langsam.',
@@ -1144,17 +1144,17 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     setup: { task: 'frei', sails: true, wind: { kn: 10, fromDeg: 0, gust: 0.1 }, start: sailing(-90, 4) },
     steps: [
       {
-        text: (a) => `Halber Wind: Der Wind kommt genau von der Seite (jetzt von ${tackSide(a)}). Halte den Kurs mit kleinen Ruderbewegungen – das Boot krängt leicht und läuft schnell.`,
+        text: (a) => `Halber Wind: Er kommt genau von der Seite, jetzt von ${tackSide(a)}. Halte den Kurs mit kleinen Ruderbewegungen.`,
         check: (a) => absTwa(a) > 75 && absTwa(a) < 105 && a.sog > 2.5 * KN,
         hold: 6,
       },
       {
-        text: (a) => `Anluven auf am Wind: ${rudderLuff(a, true)}, bis der Wind etwa 45–55° von vorn einfällt. Gehst du höher, killen die Segel („killt“ unten rechts) und das Boot wird langsam – dann etwas abfallen.`,
+        text: (a) => `Geh an den Wind: ${rudderLuff(a, true)}, bis er 45–55° von vorn einfällt. Killen die Segel, etwas abfallen.`,
         check: (a) => absTwa(a) > 40 && absTwa(a) < 58 && a.sog > 2 * KN,
         hold: 8,
       },
       {
-        text: (a) => `Abfallen auf raumen Wind: ${rudderLuff(a, false)}, bis der Wind schräg von achtern kommt (130–150°). Die Crew fiert die Schoten, das Boot richtet sich auf.`,
+        text: (a) => `Fall ab auf raumen Wind: ${rudderLuff(a, false)}, bis er schräg von achtern kommt (130–150°).`,
         check: (a) => absTwa(a) > 125 && absTwa(a) < 155 && a.sog > 2 * KN,
         hold: 6,
       },
@@ -1170,7 +1170,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     setup: { task: 'frei', sails: true, wind: { kn: 10, fromDeg: 0, gust: 0.1 }, start: sailing(-50, 4.5) },
     steps: [
       {
-        text: (a) => `Erst Fahrt aufnehmen (über 3 kn), dann „Klar zur Wende – Ree!“: ${rudderLuff(a, true)} und zwar kräftig. Die Crew lässt die Fock back stehen, bis der Bug herum ist${longKeel(a) ? ' – tipp dazu „Fock back“ an (oder halte C) und erst dann „Fock über“, wenn der Wind gut 30° auf der neuen Seite steht' : ''}. Fertig, wenn du auf dem neuen Bug wieder am Wind segelst.`,
+        text: (a) => `Nimm Fahrt auf, über 3 kn. Dann „Ree!“: kräftig ${rudderLuff(a, true)}.${longKeel(a) ? ' Tipp dazu „Fock back“ an und erst „Fock über“, wenn der Wind gut 30° auf der neuen Seite steht.' : ''} Fertig, wenn du auf dem neuen Bug wieder am Wind segelst.`,
         check: (a) => a.twa > 35 && a.twa < 70 && a.sog > 1.5 * KN,
         hold: 3,
       },
@@ -1191,15 +1191,15 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     setup: { task: 'frei', sails: true, wind: { kn: 12, fromDeg: 0, gust: 0.1 }, start: sailing(-140, 5) },
     steps: [
       {
-        text: () => 'Großschot übernehmen und dichtholen: Groß wählen und „dicht“ bzw. Taste G gedrückt halten, bis die Schot höchstens 30° zeigt.',
+        text: () => 'Hol das Groß dicht: Groß wählen und „dicht“ gedrückt halten (Taste G), bis die Schot höchstens 30° zeigt.',
         check: (a) => a.sheets.main !== null && a.sheets.main <= 30,
       },
       {
-        text: (a) => `„Klar zur Halse“: ${rudderLuff(a, false)} – vorsichtig abfallen, bis der Wind über das Heck auf die andere Seite geht. Der Baum kommt über.`,
+        text: (a) => `„Klar zur Halse“: vorsichtig ${rudderLuff(a, false)}, bis der Wind übers Heck auf die andere Seite geht.`,
         check: (a) => a.gybes.clean > 0,
       },
       {
-        text: () => 'Groß wieder fieren (Taste B oder „auto“) und raumschots weitersegeln (130–150° zum Wind).',
+        text: () => 'Groß wieder fieren („fieren“ oder „auto“) und raumschots weitersegeln, 130–150° zum Wind.',
         check: (a) => (a.sheets.main === null || a.sheets.main >= 55) && absTwa(a) > 120 && absTwa(a) < 158 && a.twa > 0,
         hold: 3,
       },
@@ -1216,7 +1216,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     setup: { task: 'frei', sails: true, wind: { kn: 10, fromDeg: 0, gust: 0.05 }, start: sailing(-90, 4), zone: (_h, b) => shootZone(b) },
     steps: [
       {
-        text: (a) => `Lauf mit halbem Wind auf das grüne Feld zu, so dass es schräg voraus in Luv liegt. Im richtigen Moment ${rudderLuff(a, true)}: Bug genau in den Wind und auslaufen lassen. Der Bug soll im Feld stehen bleiben.`,
+        text: (a) => `Lauf mit halbem Wind auf das grüne Feld zu, bis es schräg voraus in Luv liegt. Dann ${rudderLuff(a, true)}: Bug in den Wind und im Feld auslaufen lassen.`,
         check: (a) => bowIn(a, shootZone(a.boat)) && a.sog < 0.25 * KN,
         hold: 1,
       },
@@ -1236,11 +1236,11 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     },
     steps: [
       {
-        text: () => 'Lauf mit halbem Wind unterhalb (in Lee) der roten Boje entlang und schick die Crew mit dem Bootshaken nach vorn: „ausbringen“ bei Vorleine Stb.',
+        text: () => 'Lauf mit halbem Wind in Lee der roten Boje entlang. Vorleine Stb „ausbringen“: Die Crew geht mit dem Bootshaken nach vorn.',
         check: (a) => buoyDist(a) < 4 * a.p.loa,
       },
       {
-        text: (a) => `Aufschießen: ${rudderLuff(a, true)}, Bug in den Wind auf die Boje zu. Die Crew pickt sie auf, wenn sie am Bug liegt und das Boot fast steht. Zu viel Fahrt? Vorher die Schoten fieren (B, V), dann bremst das Boot schon im Anlauf.`,
+        text: (a) => `Aufschießen: ${rudderLuff(a, true)}, Bug in den Wind auf die Boje zu. Die Crew nimmt sie auf, wenn das Boot fast steht. Zu schnell? Vorher die Schoten fieren.`,
         check: (a) => fast(a, 'vor-stb') || fast(a, 'vor-bb'),
       },
       {
@@ -1260,9 +1260,9 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     intro: () => 'Unter Motor ist das Boot schnell wieder bei der Person – aber die Schraube ist die größte Gefahr für sie. Darum: Heck von ihr weg, und in ihrer Nähe immer ausgekuppelt.',
     setup: { task: 'frei', crew: 2, wind: { kn: 12, fromDeg: 0, gust: 0.1 }, start: motoring(5), throttle: 0.6, mob: { at: MOB_FALL, side: -1 } },
     steps: [
-      ringStep((a) => `Und das Ruder sofort nach ${sideName(a.mob!.fell)} – zur Seite, auf der sie ins Wasser fiel: Dann schwenkt das Heck mit der Schraube von ihr weg.`),
+      ringStep((a) => `Und Ruder nach ${sideName(a.mob!.fell)}: So schwenkt die Schraube von ihr weg.`),
       {
-        text: () => 'Im Kreis zurück, die Person nie aus den Augen lassen. Lauf zum Schluss gegen den Wind auf sie zu – so bremst der Wind mit, und das Boot lässt sich langsam steuern.',
+        text: () => 'Im Kreis zurück, Carla nie aus den Augen lassen. Lauf zum Schluss gegen den Wind auf sie zu.',
         check: (a) => !!a.mob && a.mob.dist < 4 * a.p.loa && a.mob.bx > 0 && absTwa(a) < 50,
       },
       { text: pickupText(false), check: (a) => pickedUp(a), hold: 2 },
@@ -1284,7 +1284,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         check: (a) => a.turned <= -rad(60),
       },
       {
-        text: () => 'Jetzt Ruder hart zur anderen Seite – das Boot dreht zurück und weiter, bis es genau auf Gegenkurs liegt (180° zum alten Kurs). Dann läuft es auf der eigenen Kiellinie zurück.',
+        text: () => 'Jetzt Ruder hart zur anderen Seite, bis das Boot auf Gegenkurs liegt, 180° zum alten Kurs.',
         check: (a) => a.turned >= rad(150) && Math.abs(wrap(a.sim.psi - Math.PI)) < rad(20),
         hold: 1,
       },
@@ -1303,14 +1303,14 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     steps: [
       ringStep(() => 'Dann abfallen.'),
       {
-        text: (a) => `Sofort abfallen (${rudderLuff(a, false)}) auf raumen Kurs und zwei, drei Bootslängen ablaufen – Raum für die Wende und den Rückweg. Ben lässt Carla nicht aus den Augen.`,
+        text: (a) => `Fall sofort ab (${rudderLuff(a, false)}) und lauf zwei, drei Bootslängen ab.`,
         check: (a) => !!a.mob && a.mob.dist > 2.5 * a.p.loa && absTwa(a) > 100,
       },
       {
-        text: (a) => `Anluven und wenden (${rudderLuff(a, true)}). ${longKeel(a) ? 'Die Fock dabei back halten (C bzw. „Fock back“), damit der Langkiel herumkommt.' : 'Mit Schwung geht das von allein.'}`,
+        text: (a) => `Anluven und wenden (${rudderLuff(a, true)}). ${longKeel(a) ? 'Tipp dabei „Fock back“ an, damit der Langkiel herumkommt.' : 'Mit Schwung geht das von allein.'}`,
         check: (a) => a.twa > 25,
       },
-      { text: (a) => `Mit halbem Wind zurück, Carla schräg voraus in Luv halten, dann ein „Beinahe-Aufschießer“: ${pickupText(true)(a)}`, check: (a) => pickedUp(a), hold: 2 },
+      { text: (a) => `Mit halbem Wind zurück, Carla schräg voraus in Luv. ${pickupText(true)(a)}`, check: (a) => pickedUp(a), hold: 2 },
     ],
     fail: mobFail(true),
     outro: 'Beim Abfallen entfernt man sich weit – darum braucht die Q-Wende einen Ausguck, der ständig auf die Person zeigt und dem Rudergänger die Richtung sagt.',
@@ -1325,20 +1325,20 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     steps: [
       ringStep(() => 'Dann beidrehen.'),
       {
-        text: (a) => `Beidrehen: Groß dichtholen und wenden (${rudderLuff(a, true)}), ohne die Fockschot zu lösen – „Fock back“ bzw. C kurz antippen, die Fock bleibt back. Das Boot verliert Fahrt und bleibt in Carlas Nähe.`,
+        text: (a) => `Beidrehen: Groß dichtholen, „Fock back“ antippen und wenden (${rudderLuff(a, true)}). Das Boot verliert Fahrt und bleibt bei Carla.`,
         check: (a) => a.twa > 15 && a.jibBack && a.sog < 2 * KN,
         hold: 2,
       },
       {
-        text: (a) => `Vorsegel wegnehmen (J – die Rollfock einrollen) und auf halben bis raumen Wind abfallen (${rudderLuff(a, false)}). Fünf, sechs Bootslängen weg – Ben zeigt dabei ständig auf Carla.`,
+        text: (a) => `Fock einrollen (J) und auf halben bis raumen Wind abfallen (${rudderLuff(a, false)}). Fünf, sechs Bootslängen weg.`,
         check: (a) => !a.up.head && !!a.mob && a.mob.dist > 4.5 * a.p.loa && absTwa(a) > 80 && absTwa(a) < 150,
       },
       {
-        text: (a) => `Wenden (${rudderLuff(a, true)}) – nur mit dem Groß hilft ein kräftiger Ruderausschlag und etwas Schwung.`,
+        text: (a) => `Wenden (${rudderLuff(a, true)}). Nur mit dem Groß braucht es Schwung und kräftig Ruder.`,
         check: (a) => a.twa < -20,
       },
       {
-        text: (a) => `Auf einem Anliegerkurs (etwa 50–70° zum Wind) zurück, Ziel knapp in Lee von Carla. Probe: Groß fieren – killt es ganz, stimmt der Kurs; steht es noch, etwas tiefer anlaufen. Mit Groß dicht/fieren (G/B) die Fahrt regeln und neben ihr stehen bleiben: Carla in Lee, achtern des Mastes. ${pickupText(true, 'lee')(a)}`,
+        text: (a) => `Mit 50–70° zum Wind zurück, Ziel knapp in Lee von Carla. Regle die Fahrt mit dem Groß (G dicht, B fieren). ${pickupText(true, 'lee')(a)}`,
         check: (a) => pickedUp(a, 0.5, 'lee') && !!a.mob && a.mob.bx < a.p.loa / 2 - a.boat.rig.mastFromBow + 0.5,
         hold: 2,
       },
@@ -1356,11 +1356,11 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     steps: [
       ringStep(() => 'Dann sofort anluven.'),
       {
-        text: (a) => `Bug in den Wind (${rudderLuff(a, true)}), bis Fock und Groß killen – das Boot bremst.`,
+        text: (a) => `Bug in den Wind (${rudderLuff(a, true)}), bis die Segel killen.`,
         check: (a) => absTwa(a) < 30,
       },
       {
-        text: () => 'Weiterdrehen durch den Wind, die Fock bleibt back wie beim Beidrehen (C kurz antippen oder „Fock back“). Weiter abfallen, bis der Wind achterlicher als querab einfällt.',
+        text: () => 'Dreh weiter durch den Wind und tipp „Fock back“ an. Dann abfallen, bis der Wind achterlicher als querab einfällt.',
         check: (a) => a.twa > 95 && a.jibBack,
       },
       {
@@ -1368,11 +1368,11 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         check: (a) => !a.up.head && !!a.mob && a.mob.dist > 2 * a.p.loa && a.sheets.main !== null && a.sheets.main <= 25,
       },
       {
-        text: () => 'Vor dem Wind weiter, bis Carla achterlicher als querab liegt – dann halsen und weiterdrehen, bis das Boot wieder auf sie zu anliegt.',
+        text: () => 'Vor dem Wind weiter, bis Carla achterlicher als querab liegt. Dann halsen und weiterdrehen, bis das Boot auf sie zu läuft.',
         check: (a) => a.gybes.clean > 0,
       },
       {
-        text: (a) => `Mit 45–60° zum Wind auf Carla zu und so nah wie möglich bei ihr anhalten, Carla in Lee. ${pickupText(true, 'lee')(a)}`,
+        text: (a) => `Mit 45–60° zum Wind auf Carla zu. ${pickupText(true, 'lee')(a)}`,
         check: (a) => pickedUp(a, 0.5, 'lee'),
         hold: 2,
       },
@@ -1390,7 +1390,7 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     steps: [
       ringStep(() => 'Dann abfallen.'),
       {
-        text: (a) => `Abfallen auf raumen Kurs (${rudderLuff(a, false)}) und zwei, drei Bootslängen ablaufen – genug Platz für die Halse und den Anlauf.`,
+        text: (a) => `Abfallen auf raumen Kurs (${rudderLuff(a, false)}) und zwei, drei Bootslängen ablaufen.`,
         check: (a) => !!a.mob && a.mob.dist > 2.5 * a.p.loa && absTwa(a) > 110,
       },
       {
@@ -1416,11 +1416,11 @@ export const HARBOR_LESSONS: HarborLesson[] = [
         check: (a) => !!a.mob && a.mob.dist > 3.5 * a.p.loa && absTwa(a) > 65 && absTwa(a) < 115,
       },
       {
-        text: (a) => `Wenden (${rudderLuff(a, true)}), die Fock bleibt dabei back (C bzw. „Fock back“) – sie nimmt Fahrt aus dem Boot.`,
+        text: (a) => `Wenden (${rudderLuff(a, true)}), die Fock bleibt back („Fock back“): Das nimmt Fahrt weg.`,
         check: (a) => a.twa > 25,
       },
       {
-        text: (a) => `Fock wieder freigeben und mit halbem Wind zurück. Kurz vor Carla anluven, bis das Boot fast steht – sie soll an der Leeseite liegen. ${pickupText(true, 'lee')(a)}`,
+        text: (a) => `Fock freigeben, mit halbem Wind zurück. Kurz vor Carla anluven, bis das Boot fast steht. ${pickupText(true, 'lee')(a)}`,
         check: (a) => pickedUp(a, 0.5, 'lee'),
         hold: 2,
       },
@@ -1438,16 +1438,16 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     steps: [
       ringStep(() => 'Dann sofort wenden.'),
       {
-        text: (a) => `Wenden (${rudderLuff(a, true)}) und die Fockschot nicht lösen: „Fock back“ antippen (bleibt belegt) oder C gedrückt halten. Die Fock steht back.`,
+        text: (a) => `Wenden (${rudderLuff(a, true)}) und „Fock back“ antippen: Die Fock bleibt auf ihrer Seite.`,
         check: (a) => a.twa > 20 && a.jibBack,
       },
       {
-        text: (a) => `Beidrehen: Fock back lassen, Groß etwas fieren (B bzw. „fieren“)${a.boat.rig.mizzen ? ', den Besan dicht lassen' : ''} und das Ruder nach Luv (${rudderLuff(a, true)}). Das Boot liegt dann etwa 50–60° zum Wind, macht kaum Fahrt und treibt quer nach Lee. Fällt es weiter ab: Groß und Besan dichter${a.boat.rig.headsailOverlap > 1.1 ? ', die große Genua notfalls ein Stück einrollen' : ''}.`,
+        text: (a) => `Fock back lassen, Groß etwas fieren (B), Ruder nach Luv (${rudderLuff(a, true)}). Das Boot liegt dann fast still, 50–60° zum Wind. Fällt es weiter ab, Groß${a.boat.rig.mizzen ? ' und Besan' : ''} dichter${a.boat.rig.headsailOverlap > 1.1 ? ' oder die Genua ein Stück einrollen' : ''}.`,
         check: (a) => a.jibBack && a.twa > 20 && a.sog < 2 * KN,
         hold: 3,
       },
       {
-        text: () => 'Auf Carla zutreiben lassen. Treibst du an ihr vorbei, hilft nur ein neuer Anlauf (Halse oder Q-Wende). Fertig, wenn sie neben dem Boot liegt.',
+        text: () => 'Lass dich auf Carla zutreiben, bis sie neben dem Boot liegt. Treibst du vorbei, lauf neu an.',
         check: (a) => pickedUp(a, 1.6),
         hold: 2,
       },

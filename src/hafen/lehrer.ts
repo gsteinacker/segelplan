@@ -90,11 +90,13 @@ export interface Lehrstand {
   fertig: { text: string; sterne: number | null; notizen: string[]; naechste: { id: string; titel: string } | null; hier?: string | null } | null;
   /** Vorführung wartet auf „weiter“ */
   haelt: boolean;
+  /** Schritt (ab 1), ab dem man nach einem Fehler neu beginnen kann; ohne: nur von vorn */
+  abSchritt?: number | null;
 }
 export interface Lehrerwahl {
   /** Startauswahl offen: nichts tun */
   ruht: () => boolean;
-  antworte: (i: number) => void; weiter: () => void; nochmal: () => void; jetztDu: () => void;
+  antworte: (i: number) => void; weiter: () => void; nochmal: () => void; ab: () => void; jetztDu: () => void;
   /** vor dem Loslegen: das Boot soll die Übung erst vorfahren */
   zeigen: () => void; starte: (id: string) => void; beende: () => void;
   /** nach einer Übung dasselbe Manöver im gewählten Hafen */
@@ -114,21 +116,23 @@ export function lehrer(o: Lehrerwahl) {
   const blase = el('div', { id: 'lehrer', role: 'status', hidden: '' }), fort = el('button', { type: 'button', class: 'ls-stand', title: `Noch einmal hören, was ${LEHRER} gesagt hat` });
   const mehr = el('button', { type: 'button', class: 'ls-mehr', title: 'Alle Schritte, Vorführung, Prüfung, Beenden', 'aria-label': 'Mehr zur Übung' }, '⋯');
   const leiste = el('div', { id: 'lehrstand', hidden: '' }, fort, mehr);
-  let da = false, auftrag = false, stand: Lehrstand | null = null, schluessel = '', seit = 0, satz: HTMLElement | null = null;
+  let da = false, auftrag = false, zurueck = 0, stand: Lehrstand | null = null, schluessel = '', seit = 0, satz: HTMLElement | null = null;
   const knopf = (text: string, tu: () => void, art = 'ghost') => { const b = el('button', { type: 'button', class: art }, text); b.addEventListener('click', tu); return b; };
   const karte = (auf: boolean) => { document.body.classList.toggle('lehrer-karte', auf); mehr.textContent = auf ? '✕' : '⋯'; mehr.setAttribute('aria-expanded', String(auf)); };
   const zu = () => { if (blase.hidden) return; blase.hidden = true; o.verschoben(); };
   /** bleibt stehen, bis man antwortet, weiter drückt oder neu anfängt */
   const bleibt = () => auftrag || !!stand && (!!stand.frage || !!stand.fehler || !!stand.fertig || stand.haelt);
-  const loslegen = () => { auftrag = false; try { localStorage.setItem(BEKANNT, '1'); } catch { /* stellt sich dann wieder vor */ } zeichne(); };
+  const loslegen = () => { auftrag = false; zurueck = 0; try { localStorage.setItem(BEKANNT, '1'); } catch { /* stellt sich dann wieder vor */ } zeichne(); };
 
-  function ende() { da = false; auftrag = false; stand = null; zu(); leiste.hidden = true; karte(false); document.body.classList.remove('mit-lehrer'); }
+  function ende() { da = false; auftrag = false; zurueck = 0; stand = null; zu(); leiste.hidden = true; karte(false); document.body.classList.remove('mit-lehrer'); }
 
   function auf() {
     const s = stand; if (!s) return;
     const kopf = el('b', {}, LEHRER, el('small', {}, ', Segellehrer')), teile: Node[] = [kopf];
     satz = null;
-    if (auftrag) {
+    if (auftrag && zurueck) {
+      teile.push(el('p', {}, `Ich habe uns bis Schritt ${zurueck} gebracht. Ab hier übernimmst du.`), el('p', { class: 'ls-klein' }, 'Leg los, wenn du so weit bist.'));
+    } else if (auftrag) {
       teile.push(el('p', {}, ...(kennt() ? [] : [`Moin, ich bin ${LEHRER}, dein Segellehrer. `]), s.auftrag ?? AUFTRAG[s.id] ?? ''));
       teile.push(el('p', { class: 'ls-klein' }, s.art === 'vorfuehrung' ? 'Ich zeige es dir. Tippe, dann geht es los.' : s.art === 'pruefung' ? 'Prüfung: Diesmal sage ich nicht, wie. Leg los, wenn du so weit bist.' : s.zeigen ? 'Das Boot wartet, bis du loslegst.' : 'Leg los, wenn du so weit bist.'));
       if (s.zeigen) teile.push(el('div', { class: 'ls-knoepfe' }, knopf('Selbst fahren', loslegen, 'primary'), knopf(`▶ ${s.zeigen}`, o.zeigen)));
@@ -143,7 +147,7 @@ export function lehrer(o: Lehrerwahl) {
           return el('div', { class: 'ls-knoepfe' }, ...(wieder ? k : k.reverse()), knopf('Frei fahren', o.beende), o.rueckblick());
         })());
     } else if (s.fehler) {
-      teile.push(el('p', {}, s.fehler), el('div', { class: 'ls-knoepfe' }, knopf('↺ Noch einmal', o.nochmal, 'primary'), ...(s.art === 'vorfuehrung' ? [] : [o.rueckblick()]), knopf('Beenden', o.beende)));
+      teile.push(el('p', {}, s.fehler), el('div', { class: 'ls-knoepfe' }, ...(s.abSchritt ? [knopf(`↺ Ab Schritt ${s.abSchritt}`, o.ab, 'primary')] : []), knopf(s.abSchritt ? 'Von vorn' : '↺ Noch einmal', o.nochmal, s.abSchritt ? 'ghost' : 'primary'), ...(s.art === 'vorfuehrung' ? [] : [o.rueckblick()]), knopf('Beenden', o.beende)));
     } else if (s.frage) {
       const f = s.frage, g = f.gewaehlt === null ? null : f.optionen[f.gewaehlt];
       teile.push(el('p', {}, f.text), el('div', { class: 'ls-fragen' }, ...f.optionen.map((x, i) => {
@@ -160,7 +164,7 @@ export function lehrer(o: Lehrerwahl) {
     const s = stand; if (!s || !da) return;
     const n = Math.min(s.schritt + 1, s.von), art = { uebung: '', pruefung: 'Prüfung · ', vorfuehrung: 'Vorführung · ', aufgabe: '' }[s.art];
     fort.replaceChildren(el('span', {}, s.fertig ? `${art}Geschafft` : s.titel ?? `${art}${n} von ${s.von}`), el('span', { class: 'ls-punkte', 'aria-hidden': 'true' }, ...Array.from({ length: s.von > 1 ? s.von : 0 }, (_, i) => el('i', { class: i < s.schritt || s.fertig ? 'war' : i === s.schritt ? 'ist' : '' }))));
-    const k = [auftrag, s.id, s.art, s.schritt, s.frage?.gewaehlt, s.fehler, !!s.fertig, s.haelt].join('|');
+    const k = [auftrag, zurueck, s.id, s.art, s.schritt, s.frage?.gewaehlt, s.fehler, !!s.fertig, s.haelt].join('|');
     if (k === schluessel) return;
     schluessel = k;
     if (!auftrag && !s.text && !s.frage && !s.fehler && !s.fertig) zu(); else auf();
@@ -183,12 +187,14 @@ export function lehrer(o: Lehrerwahl) {
     /** Er hat die Aufgabe genannt, und noch hat niemand losgelegt: Die Welt wartet */
     get wartet() { return da && auftrag && !o.ruht(); },
     get offen() { return da && !blase.hidden; },
-    beginne() { da = true; auftrag = true; schluessel = ''; leiste.hidden = false; document.body.classList.add('mit-lehrer'); karte(false); },
+    beginne() { da = true; auftrag = true; zurueck = 0; schluessel = ''; leiste.hidden = false; document.body.classList.add('mit-lehrer'); karte(false); },
+    /** Er hat bis zu diesem Schritt (ab 1) vorgefahren: Die Welt wartet, bis man loslegt */
+    uebergib(schritt: number) { da = true; auftrag = true; zurueck = schritt; schluessel = ''; zeichne(); },
     /** dieselbe Übung von vorn: ohne die Aufgabe noch einmal zu nennen */
     vonVorn() { schluessel = ''; karte(false); },
     setze(s: Lehrstand) { stand = s; zeichne(); },
     /** ohne Ansage gleich loslegen (Browser-Tests) */
-    ohneAnsage() { if (auftrag) { auftrag = false; zeichne(); } },
+    ohneAnsage() { if (auftrag) { auftrag = false; zurueck = 0; zeichne(); } },
     /** laufende Werte im Text nachführen, ohne die Blase neu zu öffnen */
     text(t: string) { if (stand) stand.text = t; if (satz && satz.textContent !== t) satz.textContent = t; },
     ende,

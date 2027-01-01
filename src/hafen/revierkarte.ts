@@ -12,7 +12,8 @@ export const liegeplaetze = (id: string) => { const h = plan(id)?.liegeplatz?.ha
 /** weiterer Liegeplatz eines Hafens: steht nicht eigens in Listen und Karten */
 export const nebenplatz = (id: string) => liegeplaetze(id).some((p) => p.id === id && p.liegeplatz!.hafen !== id);
 /** Häfen, deren Liegeplätze man nicht wählt, sondern deren Kais als eigene Aufgaben unter „Üben“ stehen (Schalter „kais“) */
-const KAI_HAEFEN = ['flensburg'];
+// Nicht dabei: Lemmer (die Schleuse im Ort) und Bremerhaven (Stromkaje, nur freies Fahren). Diese Plätze erreicht man nur über die Wahl
+const KAI_HAEFEN = ['flensburg', 'svendborg', 'faaborg', 'middelfart', 'medemblik'];
 export const kaiAufgaben = (id: string) => an('kais') && KAI_HAEFEN.includes(plan(id)?.liegeplatz?.hafen ?? '') && liegeplaetze(id).length > 1;
 /** Kai der Aufgaben „längsseits“, „ablegen“ und „Päckchen“ an diesem Liegeplatz, z. B. „an der Schiffbrücke vor der Altstadt“ */
 export const kaiText = (id: string) => plan(id)?.quayText ?? '';

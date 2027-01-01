@@ -398,17 +398,17 @@ export function startbild(o: Opt): Startbild {
   /** … dann hier im Hafen selbst oder Schritt für Schritt mit Enno */
   function seiteThema(id: string): Node[] {
     const t = THEMEN.find((x) => x.id === id)!, w = L.wahl, h = t.aufgaben.length ? L.hier() : null, fertig = lektionenGeschafft(), sterne = lektionsSterne(), boot = findBoat(w.boot, HARBOR_BOATS)!;
-    // Ein Hafen mit mehreren Kais (Schalter „kais“): die Aufgaben am Kai von jedem Liegeplatz, alle anderen vom Haupteintrag
-    const plaetze = kaiAufgaben(w.hafen) ? liegeplaetze(w.hafen) : [], haupt = plaetze.find((p) => p.liegeplatz!.hafen === p.id)?.id ?? w.hafen;
-    const quellen = plaetze.length ? plaetze.map((p) => p.id) : [w.hafen];
+    // Ein Hafen mit mehreren Kais (Schalter „kais“): die Aufgaben von jedem Liegeplatz mit dem Namen des Kais; nur „Mensch über Bord“ einmal, es spielt draußen
+    const plaetze = kaiAufgaben(w.hafen) ? liegeplaetze(w.hafen) : [];
+    const quellen = plaetze.length ? plaetze.map((p) => p.id) : [w.hafen], mehrmals = (a: TaskId) => quellen.filter((q) => L.hier(q)?.aufgaben.includes(a)).length > 1;
     // Plan des Hafens noch nicht geholt: nachreichen, sobald er da ist
     const fehlt = t.aufgaben.length ? quellen.filter((q) => !L.hier(q)) : [];
     if (fehlt.length) void Promise.all(fehlt.map(ladePlan)).then(() => { const s = weg[weg.length - 1]; if (offen && s.art === 'thema' && s.id === id) zeichneSeite(); }, () => { /* dann nur mit Enno */ });
     const ort = ohneArt(w.hafen), echt = !ERFUNDEN.some(([i]) => i === w.hafen), hier = quellen.flatMap((q) => {
       const hq = L.hier(q), amKai = (a: TaskId) => ['laengsseits', 'ablegen', 'paeckchen'].includes(a);
-      return t.aufgaben.filter((a) => hq?.aufgaben.includes(a) && (!plaetze.length || q === haupt || amKai(a))).map((a) => {
+      return t.aufgaben.filter((a) => hq?.aufgaben.includes(a) && (!plaetze.length || a !== 'mob' || q === quellen[0])).map((a) => {
         const lage = hq!.lage(a), wind = w.windKn < 1 ? 'kein Wind' : [`${bft(w.windKn)} Bft${hq!.fest && lage ? '' : ` aus ${compassName(w.windFromDeg)}`}`, lage ? { ablandig: 'drückt dich vom Kai weg', auflandig: 'drückt dich an den Kai', laengs: 'weht am Kai entlang' }[lage] : ''].filter(Boolean).join(', ');
-        const kai = plaetze.length && amKai(a) ? kaiText(q) : '';
+        const kai = !plaetze.length ? '' : amKai(a) ? kaiText(q) : mehrmals(a) ? plaetze.find((p) => p.id === q)!.liegeplatz!.name : '';
         return kachel({ bild: HAFENBILD[w.hafen], titel: `${a === 'mob' && echt ? `Vor ${ort} ` : `Hier ${echt ? `in ${ort} ` : ''}`}${verb(a, hq!.titel(a))}`, unter: kai ? `${kai[0].toUpperCase()}${kai.slice(1)} · ${wind}` : wind, marke: 'Selber machen', an: w.modus === 'aufgabe' && w.aufgabe === a && (!plaetze.length || w.hafen === q), zeit: w.zeit, cls: 'hier', daten: { aufgabe: a, ...(plaetze.length && { platz: q }) } },
           () => fahre({ ...(plaetze.length && { hafen: q }), modus: 'aufgabe', aufgabe: a, lektion: null, ...(hq!.fest ? {} : { windFromDeg: w.windFromDeg }) }));
       });
