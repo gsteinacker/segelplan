@@ -229,6 +229,8 @@ export interface Task {
   startLines?: { id: LineId; side: 1 | -1 }[];
   /** Beginn vor Anker: Ort des Ankers und Platz zum Schwojen (m); das Boot liegt mit dem Bug zum Wind davon weg */
   vorAnker?: { x: number; y: number; r: number };
+  /** Beginn am Heckanker: Ort des Ankers (Schären, ADR 0051) */
+  heckanker?: { x: number; y: number };
   /** Beginn auf freiem Wasser: Mitte und Halbmesser (m); Kurs mit halbem Wind (freiwasser.ts) */
   freiwasser?: { x: number; y: number; r: number };
 }
@@ -635,7 +637,19 @@ export function buildHarbor(own: BoatPreset, ausleger = false, schaere = false):
       done: (s) => Math.hypot(s.x - buoy.x, s.y - buoy.y) < loa / 2 + 6,
       stop: false,
     },
-    ablegen: {
+    ablegen: schaere ? (() => {
+      // Vom Fels ablegen (ADR 0051): Bug einen knappen Meter vor dem Fels, Vorleinen auf Slip an den Schärenhaken, Heckanker gut anderthalb Bootslängen achteraus
+      const kante = felsKante(UEBUNG_SCHAERE, 0), y = kante + loa / 2 + 0.8, anker = y + loa / 2 + 1.6 * loa;
+      return {
+        id: 'ablegen' as const, title: 'Vom Fels ablegen',
+        text: 'Du liegst mit dem Bug am Fels, die Vorleinen sind auf Slip um die Schärenhaken, der Heckanker hält das Boot achteraus. Wirf die Vorleinen von Bord los, hol dich am Heckanker vom Fels weg und den Anker auf, ohne Leine in die Schraube zu bekommen. Fertig bist du drei Bootslängen vor dem Fels, mit der ganzen Crew an Bord.',
+        start: initialState(0, y, -Math.PI / 2),
+        startLines: [{ id: 'vor-bb', side: 1 }, { id: 'vor-stb', side: -1 }] as { id: LineId; side: 1 | -1 }[],
+        heckanker: { x: 0, y: anker },
+        done: (q: ManeuverState) => q.y > kante + 3 * loa,
+        stop: false,
+      };
+    })() : {
       id: 'ablegen', title: 'Ablegen vom Kai',
       text: 'Du liegst längsseits zwischen zwei Booten, Steuerbord an der Mauer, mit Vor- und Achterleine und beiden Springs auf Slip. Leg ab, ohne die Nachbarn zu berühren, z. B. durch Eindampfen in eine Spring, und verlass den Hafen durch die Einfahrt im Süden – mit der ganzen Crew an Bord.',
       start: initialState(gapX, berthY - 0.02, Math.PI),
@@ -678,7 +692,7 @@ export function buildHarbor(own: BoatPreset, ausleger = false, schaere = false):
       needLines: [['vor-bb'], ['vor-stb'], ['mittel-bb', 'achter-bb', 'achterspring', 'mittel-stb', 'achter-stb']] };
   }
   return {
-    id: schaere ? 'schaere' : ausleger ? 'schwimmsteg' : 'uebung', name: schaere ? 'Fördeby (Übungsschäre)' : ausleger ? 'Übungssteg' : 'Fördeby (Übungshafen)', available: schaere ? ['fels', 'frei'] : ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'frei'],
+    id: schaere ? 'schaere' : ausleger ? 'schwimmsteg' : 'uebung', name: schaere ? 'Fördeby (Übungsschäre)' : ausleger ? 'Übungssteg' : 'Fördeby (Übungshafen)', available: schaere ? ['fels', 'ablegen', 'frei'] : ['laengsseits', 'box', 'paeckchen', 'boje', 'ablegen', 'frei'],
     ...(schaere ? { felsen: [UEBUNG_SCHAERE] } : {}),
     areas: [], marks: [], // Süden offen bis auf die Übungsfläche vor dem Hafen (Start unter Segeln, Segel-Lektionen)
     bounds: { x0: -75, y0: ENTRANCE_Y - (schaere ? 160 : 140), x1: 75, y1: QUAY_Y + 12 },

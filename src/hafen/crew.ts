@@ -985,6 +985,13 @@ export class Mooring {
   /** Tiefe, in der ein Anker liegt: der Buganker wie bisher unter dem Bug, der Heckanker dort, wo er gefallen ist */
   private tiefe(l: LineState) { return l.def.id === 'heckanker' && l.anchor ? -l.anchor.z : this.depth; }
 
+  /** Beginn am Heckanker (Vom Fels ablegen): liegt bei (x, y), die Leine ist gerade steif */
+  liegtAmHeckanker(x: number, y: number, tiefe: number) {
+    const l = this.lines.heckanker;
+    this.makeFast(l, { x, y, z: -tiefe, kind: 'anker' }, false, 0); l.att!.length = Math.hypot(this.pathLength(l.att!), tiefe) + 0.3;
+    const id = this.order.indexOf('heckanker'); if (id >= 0) this.order.splice(id, 1);
+  }
+
   /** Anker fallen lassen: Der Buganker liegt unter dem Bug, die Kette läuft aus, bis „belegen“. Den Heckanker wirft man bei
    *  langsamer Fahrt voraus vom Heck, seine Leine läuft aus, während das Boot auf den Fels zu fährt (ADR 0051) */
   dropAnchor(id: 'anker' | 'heckanker' = 'anker'): string | null {

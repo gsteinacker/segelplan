@@ -337,7 +337,7 @@ Halbfertig und ungeprüft, nicht übernommen: `segelplan-fotos-dk` (nächster Ha
   Fertig (Schalter `fels`): Heckanker (40 m Leine, 60 % Haltekraft, Tiefe am Wurfort); Felsufer (`Obstacle.fels`, Höhe aus `src/hafen/fels.ts`),
   Schärenhaken von der Crew gesucht (3,5 m voraus, 2,5 m außen, gut 1 m hinter der Kante), Überstieg über den Bug hin und zurück,
   Übungsschäre `?hafen=schaere&probe=fels` südlich von Fördeby. Offen: Fels sieht noch zu glatt und einfarbig aus (Bild `neues/schaere`),
-  Kiel und Tiefe am Fels, Bugstoß am Fels als Schaden, Aufgabe „Vom Fels ablegen“ (fertig: „Mit dem Bug an den Fels“ mit Bewertung von Heckanker und Abstand am Bug), Kiefern und Bootshaus auf der Schäre.
+  Kiel und Tiefe am Fels, Bugstoß am Fels als Schaden, (fertig: Aufgaben „Mit dem Bug an den Fels“ mit Bewertung von Heckanker und Abstand am Bug und „Vom Fels ablegen“), Kiefern und Bootshaus auf der Schäre.
 - [ ] **H26 Längsseits an senkrechter Felswand** (später, nach H25): Haken oder Ringe in der Wand, Tiefe bis an den Fels.
 
 ## I. Üben: Lektionen und Vorführungen

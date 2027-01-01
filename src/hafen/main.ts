@@ -938,6 +938,7 @@ function restart() {
   if (schwojen(harbor, st.windFromDeg)) harborView.build(harbor);
   mooring.reset(harbor.tasks[st.task], sim, st.crew);
   if (amAnker) mooring.liegtVorAnker(amAnker.x, amAnker.y, ankerTiefe, ankerKette);
+  if (!lesson && task.heckanker) mooring.liegtAmHeckanker(task.heckanker.x, task.heckanker.y, waterDepth());
   for (const f of lesson?.setup.fixed ?? []) mooring.fastNow(f.id, f.side, f.slip, f.kurz);
   if (lesson) { pendler = null; setupTraffic(); setSee(lesson.setup.see); } else freieWellen();
   stelleTide();

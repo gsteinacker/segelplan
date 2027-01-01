@@ -3223,6 +3223,22 @@ const TESTS: Record<string, () => Promise<void>> = {
           return { fest: !!m.lines['vor-bb'].att && !!m.lines['vor-stb'].att, bord: m.allAboard(), bewertung: document.querySelector('.bw-kopf')?.parentElement?.innerText.replace(/\s+/g, ' ').slice(0, 300) ?? '' };
         });
         ok(a.fest && a.bord && /Heckanker/.test(a.bewertung) && /Bug am Fels/.test(a.bewertung), `Bug am Fels: geschafft und bewertet (${JSON.stringify(a)})`);
+        // Vom Fels ablegen: Vorleinen auf Slip an den Haken, Heckanker fest; loswerfen, Anker auf, weg vom Fels
+        const b = await page.evaluate(async () => {
+          const H = (window as any).__hafen, m = H.mooring, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), L = H.st.boat.hull.loa;
+          H.setTask('ablegen'); await warte(0.5);
+          const l = m.lines, start = { bb: l['vor-bb'].anchor?.kind, stb: l['vor-stb'].anchor?.kind, slip: l['vor-bb'].slip && l['vor-stb'].slip, heck: !!l.heckanker.att, bug: m.nearestLand(...m.toWorld(L / 2, 0)).d };
+          H.test.warp = 4;
+          m.command('vor-bb', 'los'); m.command('vor-stb', 'los');
+          for (let i = 0; i < 300 && (l['vor-bb'].att || l['vor-stb'].att || l['vor-bb'].wet || l['vor-stb'].wet); i++) await warte(0.05);
+          m.command('heckanker', 'los');
+          for (let i = 0; i < 600 && (l.heckanker.att || l.heckanker.busy); i++) await warte(0.05);
+          Object.assign(H.sim, { y: H.sim.y + 4 * L, u: 0, v: 0, r: 0 });
+          for (let i = 0; i < 200 && !document.querySelector('.bw-kopf'); i++) await warte(0.05);
+          H.test.warp = 1;
+          return { start, frei: !m.anyFast(), bewertet: !!document.querySelector('.bw-kopf') };
+        });
+        ok(b.start.bb === 'haken' && b.start.stb === 'haken' && b.start.slip && b.start.heck && b.start.bug < 1.2 && b.frei && b.bewertet, `Vom Fels ablegen: Startlage und bis zur Bewertung (${JSON.stringify(b)})`);
       }
       ok(!errors.length, `Heckanker ${probe}: keine Fehler (${errors.join('; ')})`);
       await page.close();
