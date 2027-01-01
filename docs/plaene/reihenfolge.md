@@ -373,7 +373,7 @@ In Klammern: Zahl der Bilder (web + commons) und was laut Suche fehlt.
 - [ ] **K11 Ruckelt es, wenn Hinnerk und Fiete das erste Mal ins Bild kommen?** Rund 35 Netze entstehen in zwei Bildern; auf einem älteren Tablet messen, dann vorab laden (gehört zu J).
 - [x] **K12 Schalter `hafenkino-start` ausbauen.** **Fertig 2026-12-31**, auf dem iPhone vom Eigner abgenommen („top“). Der ältere Eintrag „Neuer Startbildschirm“ bleibt mit Bild in der Liste, steht aber nicht mehr vorn. Dabei behoben: Auf dem Tablet hochkant und dem Telefon quer waren die Namen der Apps in der Leiste abgeschnitten.
 - [x] **K13 Fahrkern Ostfriesland rot.** **Behoben 2027-01-01.** Der Test rechnet mit dem heutigen Datum; seit dem Jahreswechsel lagen in einem Fall drei Fehler (Missweisung verdreht, Ablenkung verdreht, Abdrift vergessen) höchstens 2° auseinander. Der Kartentisch nannte nur einen davon, als stünde er fest; jetzt nennt er alle, die gleich gut passen.
-- [ ] **K14 Fahrkern-Test hängt am Datum:** Trotz festem Zufall wechselt er mit dem Tag (Gezeiten, Missweisung). Mit dem 2029-08-10 meldet `test-fahrt.ts kanalinseln` „höchstens 0,15 sm neben der Linie (1.080 sm)“. Klären, ob das Boot dort wirklich so weit abkommt, dann die Uhr im Test feststellen und ein paar weitere Tage fest mitprüfen.
+- [ ] **K14 Kommt das Boot auf Sicht vom Tonnenstrich ab?** Die Uhr im Fahrkern-Test steht seit 2027-01-01 fest (1. Juli 2026), vorher hing er am Jahr. Dabei aufgefallen und noch zu klären: `npx tsx scripts/test-fahrt.ts kanalinseln --jahr=2029` meldet 1,08 sm neben der Linie (erlaubt 0,15), und mit dem Jahr 2027 endete Norderney → Helgoland (Seed 105) in der CI mit „alarm“, auf dem Mac nicht.
 
 ## L. Große Themen, einzeln entscheiden
 

@@ -10,6 +10,11 @@ g.location = { search: `?karte=${revierId}`, href: `http://test/kartentisch/?kar
 const store = new Map<string, string>();
 g.localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
 
+// Auch die Uhr steht fest, wie in den Browser-Tests (1. Juli 2026, 10:00 UTC): Missweisung und Gezeiten hängen am Jahr, sonst wird der Test an Neujahr
+// ein anderer. Anderes Jahr ausprobieren: `tsx scripts/test-fahrt.ts kanalinseln --jahr=2029`
+const jahr = Number(process.argv.find((x) => x.startsWith('--jahr='))?.slice(7) ?? 2026), JETZT = Date.UTC(jahr, 6, 1, 10, 0), Uhr = Date;
+globalThis.Date = class extends Uhr { constructor(...a: unknown[]) { super(...((a.length ? a : [JETZT]) as [number])); } static now() { return JETZT; } } as DateConstructor;
+
 const R = await import('../src/karte/reviere');
 const { Projection, DepthGrid, rhumb } = await import('../src/karte/chart');
 const { Fahrt, BOATS } = await import('../src/karte/fahrt');
