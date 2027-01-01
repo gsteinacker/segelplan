@@ -72,10 +72,11 @@
 :is(#startbild, #startdock) .sb-chip.an { border-color: var(--acc); background: var(--acc); color: #06202c; font-weight: 700; }
 
 /* Boote und Lektionen */
-#startbild .sb-k.boot, #startdock .sb-k.boot { height: 146px; background: var(--sb-flaeche); }
-.sb-k.boot > img { height: calc(100% - 52px); }
+/* Boote: ganzes Bild, Text darunter – nichts vom Boot abschneiden */
+#startbild .sb-k.boot, #startdock .sb-k.boot { height: auto; background: var(--sb-flaeche); }
+.sb-k.boot > img { position: static; display: block; height: auto; aspect-ratio: 32 / 21; }
 .sb-k.boot .sb-schatten { display: none; }
-.sb-k.boot .sb-text { bottom: 7px; }
+.sb-k.boot .sb-text { position: static; margin: 6px 11px 8px 13px; }
 .sb-k.boot b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sb-bootbild { display: block; width: calc(100% + 32px); height: 300px; margin: 0 -16px; object-fit: cover; }
 .sb-masse { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0 18px; text-align: center; }
@@ -146,8 +147,8 @@ body.startbild-offen #startdock { visibility: hidden; }
 #startdock .sl-rose { width: 150px; height: 150px; }
 .sd-wind > * + * { margin-top: 10px; }
 .sd-boote { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-#startdock .sb-k.boot { height: 128px; border-radius: 14px; }
-.sd-boote .sb-text { left: 9px; right: 6px; }
+#startdock .sb-k.boot { border-radius: 14px; }
+.sd-boote .sb-k.boot .sb-text { margin: 5px 6px 6px 9px; }
 .sd-boote b { font-size: 14px; }
 .sd-boote small { font-size: 11px; }
 #startdock .los { color: #06202c; width: 100%; min-height: 52px; border-radius: 18px; font-size: 18px; }
@@ -170,7 +171,6 @@ body.startbild-offen #startdock { visibility: hidden; }
 /* Telefon quer: Leiste rechts, Fenster links daneben */
 body.compact.side-sheet #startdock { left: auto; right: calc(10px + env(safe-area-inset-right)); margin: 0; width: min(400px, 52vw); }
 body.compact.side-sheet .sd-fenster { position: absolute; right: calc(100% + 10px); bottom: 0; width: min(360px, calc(48vw - 40px)); max-height: calc(100dvh - 80px); }
-body.compact.side-sheet #startdock .sb-k.boot { height: 108px; }
 
 /* Aufgaben: Skizze von oben, darunter der Name */
 .ak-land { fill: #b9a583; }

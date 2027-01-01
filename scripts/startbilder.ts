@@ -121,7 +121,7 @@ for (const id of haefen) auftraege.push(async (c) => {
 // alle Boote am selben Ort, im selben Abstand und 45° von vorn an Steuerbord (Wunsch vom 2026-12-28): So kann man Form und Größe vergleichen
 for (const id of boote) auftraege.push(async (c) => {
   const p = await c.newPage();
-  try { await seite(p, id, 'dyvig'); await p.evaluate(() => (window as any).__hafen.leiste.aendere({ antrieb: 'motor', windFromDeg: 300, windKn: 6 })); /* Segel geborgen, sonst verdecken sie je nach Wind das Boot */ await richte(p, { boot: [285, 520, 105], kamera: [296, 501, 4.2], blick: [285.2, 520, 2.6], zoom: 1.9 }); await foto(p, join(AUS, 'boote', `${id}.webp`)); }
+  try { await seite(p, id, 'dyvig'); await p.evaluate(() => (window as any).__hafen.leiste.aendere({ antrieb: 'motor', windFromDeg: 300, windKn: 6 })); /* Segel geborgen, sonst verdecken sie je nach Wind das Boot */ await richte(p, { boot: [285, 520, 105], kamera: [296, 501, 4.2], blick: [284.9, 520, 1.5], zoom: 1.65 }); await foto(p, join(AUS, 'boote', `${id}.webp`)); }
   catch (e) { fehler.push(`${id}: ${String(e).slice(0, 160)}`); } finally { await p.close(); }
 });
 const n = auftraege.length;
