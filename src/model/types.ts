@@ -70,6 +70,10 @@ export interface BootsOptik {
   band?: string;
   /** hohes Mahagonisüll, das die Plicht ganz umläuft und achtern gerundet ist: Höhe über Deck (m), sonst zwei niedrige Seiten */
   suell?: number;
+  /** helle Scheuerleiste am Rumpf, so viele Meter unter der Deckskante (sonst Teak dicht darunter) */
+  scheuerleiste?: number;
+  /** weiße Radsäule mit Kompass, sonst Edelstahlrohr */
+  radsaeule?: boolean;
   /** Steuerrad und Säule aus Holz, Kompass vor dem Rad */
   holzrad?: boolean;
   /** Farbe von Mast und Baum, sonst blankes Aluminium oder Holz nach Bauart */

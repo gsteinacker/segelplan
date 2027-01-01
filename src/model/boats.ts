@@ -173,12 +173,17 @@ export const BOATS: BoatPreset[] = [
     name: 'Hallberg-Rassy 352',
     year: '1978',
     designer: 'Olle Enderlein',
-    source: 'Hallberg-Rassy (Datenblatt und Segelriss), Yachting Monthly; Kiellänge, Mast, Baum und Vorsegeldreieck aus dem Riss abgelesen, Freibord und Wasserlinienbreite geschätzt',
+    source: 'Hallberg-Rassy (Datenblatt, Segelriss und Fotos), Yachtsnet, Yachting Monthly; Kiellänge, Mast, Baum und Vorsegeldreieck aus dem Riss abgelesen, Freibord und Wasserlinienbreite geschätzt',
     note: 'Fahrtenyacht mit Mittelcockpit und Achterkajüte. Langer Flossenkiel mit Skeg: kursstabil, aber mit kräftigem Radeffekt und träge auf engem Raum.',
     hull: {
       loa: 10.54, lwl: 8.7, beam: 3.38, bwl: 2.85, draft: 1.67, displacement: 6700, ballast: 3000,
       freeboard: 1.15, keel: 'kurzkiel', kielSehne: 3.7, stern: 'spiegel', clrFromBow: 0.56, hullColor: '#f6f6f2',
-      optik: { rumpf: 'lack', deck: 'teak', aufbau: 'weiss', leisten: 'mahagoni', fenster: 'rumpf', reling: true, mittelcockpit: true, kajuete: { hoehe: 0.8 }, streifen: '#1f3f86', wasserpass: '#1f3f86' },
+      // Nach dem Segelriss der Werft und Fotos von vier Booten (Januar 2027), Lagen auf etwa 1 % der Länge genau
+      optik: {
+        rumpf: 'lack', deck: 'teak', aufbau: 'weiss', dach: 'teak', leisten: 'mahagoni', fenster: 'rumpf', reling: true, mittelcockpit: true,
+        kajuete: { von: 0.283, hoehe: 0.8, luken: [[0.335, 0.42], [0.49, 0.5]] }, plicht: [0.628, 0.815], suell: 0.22, rad: 0.761, radsaeule: true,
+        rumpffenster: [0.34, 0.474, 0.618, 0.821], streifen: '#1b2850', streifenLage: [0.07, 0.49], scheuerleiste: 0.53, wasserpass: '#1b2850', unterwasser: '#7a1c24', sprayhood: '#d6ccb6',
+      },
       bowThruster: true, // im Hafen oft nachgerüstet; kleinere Boote ohne
       enginePower: 32, manoeuvre: { walk: 1.8 }, // Volvo 2003T, 43 PS; „copious prop walk“ (Yachting Monthly), Propeller im Ausschnitt vor dem Skeg
       sectionFullness: 2.2,

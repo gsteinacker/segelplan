@@ -45,6 +45,7 @@ export function buildHelm(b: BoatPreset, type: Steering, rudderX: number): { gro
     if (mo.flybridge) { x = xMid - 0.1 * mo.cabinLength + 0.225 * mo.cabinLength - 0.35; y = deck + mo.cabinHeight - 0.15; }
     else { x = xMid + 0.3 * mo.cabinLength; y = deck - 0.2; }
   }
+  const weiss = new THREE.MeshPhysicalMaterial({ color: '#f1f0ea', roughness: 0.38, clearcoat: 0.5 });
   const klassisch = !!b.hull.optik?.klassisch; // hölzernes Speichenrad mit Griffen, Holzkasten statt Säule
   const holz = !!b.hull.optik?.holzrad, aus = klassisch || holz, lack = new THREE.MeshPhysicalMaterial({ color: '#a4562a', roughness: 0.35, clearcoat: 0.6 });
   const R = aus ? 0.36 : b.hull.optik?.rad ? 0.42 : Math.min(0.5, 0.045 * L);
@@ -54,13 +55,17 @@ export function buildHelm(b: BoatPreset, type: Steering, rudderX: number): { gro
     const halb = new THREE.Group();
     halb.position.z = z;
     group.add(halb);
-    const pedestal = holz ? new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.8, 0.22), wood) : klassisch ? new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.75, 0.42), wood) : new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.75, 12), steel);
+    const pedestal = b.hull.optik?.radsaeule ? new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.78, 18), weiss) : holz ? new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.8, 0.22), wood) : klassisch ? new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.75, 0.42), wood) : new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.75, 12), steel);
     pedestal.position.set(x, y + 0.37, 0);
     halb.add(pedestal);
     if (!mo) { // Sockel bis auf den Plichtboden (schoenesBoot.ts: 46 cm unter Deck)
       const sockel = new THREE.Mesh(holz ? new THREE.BoxGeometry(0.2, 0.28, 0.22) : new THREE.CylinderGeometry(0.1, 0.13, 0.28, 14), holz ? wood : steel);
       sockel.position.set(x, y - 0.13, 0);
       halb.add(sockel);
+    }
+    if (b.hull.optik?.radsaeule) { // Kompass auf der weißen Säule
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.05, 18), steel), kugel = new THREE.Mesh(new THREE.SphereGeometry(0.088, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#14171c', roughness: 0.12, clearcoat: 1 }));
+      ring.position.set(x, y + 0.78, 0); kugel.position.set(x, y + 0.8, 0); halb.add(ring, kugel);
     }
     if (holz) { // Kompass in einem Holzkasten auf der Säule
       const kasten = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.09, 0.26), lack), kugel = new THREE.Mesh(new THREE.SphereGeometry(0.085, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#14171c', roughness: 0.12, clearcoat: 1 }));
@@ -83,7 +88,7 @@ export function buildHelm(b: BoatPreset, type: Steering, rudderX: number): { gro
     mount.add(wheel);
     mount.rotation.y = Math.PI / 2;
     wheel.position.set(0, wheel.position.y, 0);
-    mount.position.set(x + (klassisch ? -0.22 : holz ? -0.17 : 0.05), 0, 0);
+    mount.position.set(x + (klassisch ? -0.22 : holz ? -0.17 : b.hull.optik?.radsaeule ? -0.16 : 0.05), 0, 0);
     halb.add(mount);
     raeder.push(wheel);
   }

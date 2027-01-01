@@ -19,7 +19,7 @@ Erst Boote, die vorhandene Teile nutzen, dann die modernen, die sich neue Teile 
 | Nr. | Boot | Vorbild | Zu prüfen | Umfang |
 |---|---|---|---|---|
 | 1 ✓ | Vindö 50 Slup → **Vindö 40** | Vindö 40, 1970 bis 1982 (Wunsch: eine kleinere Vindö) | fertig, siehe unten | mittel |
-| 2 | Hallberg-Rassy 352 | HR 352, 1978 | feste Windschutzscheibe, Achterkajüte, Rumpffenster, blauer Streifen, Fußreling | mittel |
+| 2 ✓ | Hallberg-Rassy 352 | HR 352, 1978 | feste Windschutzscheibe, Achterkajüte, Rumpffenster, blauer Streifen, Fußreling | mittel |
 | 3 | Contessa 32 | Contessa 32, 1971 | flache lange Kajüte, eingezogenes Heck, kleine Plicht, Steuerung | mittel |
 | 4 | Fellowship 28 | Fellowship 28, 1976 | Stufe und Fenster der Kajüte, Plicht, Farben | mittel |
 | 5 | Folkeboot | Nordisches Folkeboot aus Holz | Klinkerplanken, kurze Kajüte, offene Plicht, Spiegel, Ruder, Holzmast | mittel |
@@ -36,6 +36,11 @@ Erst Boote, die vorhandene Teile nutzen, dann die modernen, die sich neue Teile 
 - Maße: [Keel Index](https://www.keelindex.com/boat/vindo-40); Risse: [YACHT](https://www.yacht.de/en/yachts/cruising-yachts/comparison-long-keel-versus-short-keel-which-yacht-is-more-sea-friendly/), [listingsport](https://www.listingsport.com/de/sailboats/vindo/40); Fotos zweier Boote: YACHT und [scanboat](https://www.scanboat.com/en/boat-market/boats/sailingboat-vindo-40-17523645) (alle 2027-01-01).
 - Neue Bausteine in `optik`: `suell` (hohes Süll rund um die Plicht), `holzrad`, `mast` (Mastfarbe).
 - Ohne Bugstrahlruder und mit 22 m Drehkreis brauchten die Vorführungen eigene Fahrwege (`klein` in `src/hafen/pilots.ts`). Bei jedem Boot mit neuen Maßen alle Lektionen durchfahren.
+
+### Hallberg-Rassy 352 (fertig)
+
+- Nur Aussehen, Maße und Fahrwerte unverändert. Quellen (1. Januar 2027): [Werft mit Segelriss und Fotos](https://www.hallberg-rassy.com/yachts/previous-models/hallberg-rassy-352), [Yachtsnet](https://www.yachtsnet.co.uk/archives/hr-352/hallberg-rassy-352.htm), De Valk [813021](https://www.devalk.nl/en/yachtbrokerage/813021/HALLBERG-RASSY-352.html) und [802281](https://www.devalk.nl/en/yachtbrokerage/802281/HALLBERG-RASSY-352-SCANDINAVIA.html).
+- Neue Bausteine: `scheuerleiste`, `radsaeule` (weiße Säule mit Kompass), klare Windschutzscheibe.
 
 ### Hanse 342 und X-35
 
@@ -89,8 +94,8 @@ Der Text wird am Ende an das angepasst, was wirklich gebaut ist.
 
 ## Stand
 
-- [ ] 1 Vindö 50
-- [ ] 2 Hallberg-Rassy 352
+- [x] 1 Vindö 40 (bisher Vindö 50 Slup)
+- [x] 2 Hallberg-Rassy 352
 - [ ] 3 Contessa 32
 - [ ] 4 Fellowship 28
 - [ ] 5 Folkeboot
