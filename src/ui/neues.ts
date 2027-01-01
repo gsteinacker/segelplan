@@ -20,6 +20,12 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2027-01-01', app: 'Hafenkino', titel: '46 Häfen nach Fotos überarbeitet', vorn: true,
+    text: 'Von Sønderborg bis Dubrovnik sehen 46 Häfen jetzt mehr aus wie in echt: Hausfarben nach Tageslichtfotos an der Adria, Klinker und Fachwerk in Stade, Hanseatic Trade Center in Hamburg, die Braune Flotte in Zierikzee, Stavoren und Lemmer, Werfthalle in Marstal, Kutter auf Omø und vieles mehr. Dazu erreichen Stege in Hamburg, Middelburg und anderswo jetzt das Land.',
+    bild: { name: 'fotos', alt: 'Die Stadtmauer von Dubrovnik vom Wasser aus, dahinter helle Häuser unter orangen Ziegeln' },
+    link: { href: '/hafenkino/?hafen=dubrovnik&zeit=tag&stelle=-70%2C-420%2C20%2C3', text: 'Vor Dubrovnik' },
+  },
+  {
     datum: '2026-12-31', app: 'Hafenkino', titel: 'Neue Startseite im Hafenkino', vorn: true,
     text: 'Die Startseite zeigt auf einen Blick, was du tun kannst: mit Segellehrer Enno ein Manöver lernen, es danach in einem echten Hafen üben oder einen Törn fahren. Darüber stehen die Neuigkeiten und der Weg zu den anderen Apps. Aus dem Spiel führt dich das Logo oben links zurück.',
     bild: { name: 'startseite', alt: 'Ein Telefon mit der neuen Startseite des Hafenkinos vor dem Leuchtturm von Schleimünde: Ortssuche und die ersten Übungen mit Segellehrer Enno' },

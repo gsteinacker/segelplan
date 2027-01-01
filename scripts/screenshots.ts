@@ -67,6 +67,7 @@ const SZENEN: Szene[] = [
   { name: 'crew-vorn', hafen: 'lyoe', schiff: 'hr352', boot: { x: 30, y: 40, kurs: -100 }, kamera: [38, 26, 3.6], blick: [30, 38, 1.8], motor: true, zoom: 1.4 },
   { name: 'so349', hafen: 'hvar', schiff: 'so349', boot: { x: -60, y: 60, kurs: 60 }, kamera: [-79, 48, 3.6], blick: [-58, 62, 4], wind: [12, 330] },
   { name: 'haefen', hafen: 'hoorn', schiff: 'folkeboot', boot: { x: 150, y: -330, kurs: 105 }, kamera: [166, -362, 4], blick: [118, -240, 13], zoom: 1.2 },
+  { name: 'fotos', hafen: 'dubrovnik', schiff: 'avenir', boot: { x: -70, y: -420, kurs: 20 }, kamera: [-95, -470, 6], blick: [-110, -250, 14], motor: true },
   { name: 'abend', hafen: 'dubrovnik', schiff: 'schoner', boot: { x: -70, y: -420, kurs: -20 }, kamera: [-54.6, -444.8, 2.2], blick: [-109, -361, 20.7], zeit: 'abend', wind: [16, 45] },
   { name: 'flensburg', hafen: 'flensburg', boot: { x: -52, y: -150, kurs: 215 }, kamera: [-22, -118, 5], blick: [-118, -232, 12], motor: true },
   { name: 'svendborg', hafen: 'svendborg-stadt', boot: { x: 232, y: 385, kurs: 20 }, kamera: [262, 362, 5], blick: [205, 425, 7], motor: true },
