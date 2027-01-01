@@ -356,13 +356,29 @@ export class RigView {
 
       // Baum
       if (geom.onMast) {
+        const holz = boat.hull.optik?.masttop ? boat.hull.optik.mast : undefined;
+        const spiere = holz ? new THREE.MeshStandardMaterial({ color: holz, roughness: 0.45 }) : new THREE.MeshStandardMaterial(this.stofflich ? { color: '#c6c6c3', metalness: 0.4, roughness: 0.42 } : { color: '#b9c0c7', metalness: 0.8, roughness: 0.3 });
         const d = chordDir(geom, 0);
         const L = geom.footChord * 1.04;
-        const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, L, 10), new THREE.MeshStandardMaterial(this.stofflich ? { color: '#c6c6c3', metalness: 0.4, roughness: 0.42 } : { color: '#b9c0c7', metalness: 0.8, roughness: 0.3 }));
+        const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, L, 10), spiere);
         boom.position.set(geom.luffBottom[0] + (d[0] * L) / 2, geom.luffBottom[1] - 0.08, geom.luffBottom[2] + (d[2] * L) / 2);
         boom.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(d[0], d[1], d[2]));
         boom.castShadow = true;
         this.sailsGroup.add(boom);
+        if (geom.piek) {
+          // Gaffel an der Oberkante mit Piekfall zum Mast
+          const klau = new THREE.Vector3(...sailPoint(geom, shape, 0, 1)), nock = new THREE.Vector3(...sailPoint(geom, shape, 1, 1)), lang = nock.clone().sub(klau), l = lang.length() * 1.05;
+          const gaffel = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, l, 10), spiere);
+          gaffel.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), lang.clone().normalize());
+          gaffel.position.copy(klau).addScaledVector(lang.normalize(), l / 2 - 0.03).y += 0.05;
+          gaffel.castShadow = true;
+          this.sailsGroup.add(gaffel);
+          const mast = rig.masts.find((m) => m.role === geom.role);
+          if (mast) {
+            const oben = new THREE.Vector3(mast.x, Math.min(mast.top - 0.3, nock.y + 0.9), 0), pts = [0.45, 0.85].flatMap((q) => [oben, klau.clone().lerp(nock, q).setY(klau.y + (nock.y - klau.y) * q + 0.09)]);
+            this.sailsGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), wantenstoff()));
+          }
+        }
       }
       // Spibaum für ausgebaumte Fock
       if (geom.role === 'jib2' && boat.rig.secondJib === 'passat') {

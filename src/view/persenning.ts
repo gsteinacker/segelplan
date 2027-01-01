@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 // Geborgenes Großsegel am eigenen Boot: Persenning mit hochgezogener Schürze am Mast, darunter Baum, Baumniederholer und
 // Großschot. Formen nach Fotos üblicher Baumpersenninge, Maße als Faustregel. Bootsfest: x nach vorn, y hoch.
 
-export interface BaumLage { /** Mast */ x: number; /** Baumhöhe */ y: number; laenge: number; /** Mastfuß bzw. Deck */ deck: number; /** Fußpunkt der Großschot */ schot?: [number, number]; farbe: string; /** Holzton, sonst Aluminium */ holz?: string }
+export interface BaumLage { /** Mast */ x: number; /** Baumhöhe */ y: number; laenge: number; /** Mastfuß bzw. Deck */ deck: number; /** Fußpunkt der Großschot */ schot?: [number, number]; farbe: string; /** Holzton, sonst Aluminium */ holz?: string; /** Länge der Gaffel, die auf dem geborgenen Segel liegt (m) */ gaffel?: number }
 
 const alu = new THREE.MeshStandardMaterial({ color: '#c6c6c3', metalness: 0.4, roughness: 0.42 });
 const leine = new THREE.MeshStandardMaterial({ color: '#dfe3e8', roughness: 0.9 });
@@ -29,6 +29,7 @@ export function buildBaum(b: BaumLage): THREE.Group {
     return new THREE.CylinderGeometry(r, r, d.length(), 8).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((a.x + e.x) / 2, (a.y + e.y) / 2, z);
   };
   const y = b.y - 0.1, metall = [rohr([b.x - 0.06, y], [b.x - b.laenge, y], 0.06), rohr([b.x - 0.08, b.deck + 0.15], [b.x - 0.3 * b.laenge, y], 0.028)];
+  if (b.gaffel) metall.push(rohr([b.x - 0.1, b.y + 0.31], [b.x - 0.1 - b.gaffel, b.y + 0.19], 0.042));
   g.add(new THREE.Mesh(mergeGeometries(metall), b.holz ? new THREE.MeshPhysicalMaterial({ color: b.holz, roughness: 0.45, clearcoat: 0.4 }) : alu));
   if (b.schot) g.add(new THREE.Mesh(mergeGeometries([-0.04, 0, 0.04].map((z) => rohr([b.x - b.laenge * 0.9, y - 0.05], b.schot!, 0.007, z))), leine));
   return g;

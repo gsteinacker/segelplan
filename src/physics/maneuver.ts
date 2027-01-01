@@ -1,4 +1,4 @@
-import { HECK_SCHMAL } from '../model/rig';
+import { gaffelMass, HECK_SCHMAL, PIEKFALL } from '../model/rig';
 import { punktIn } from '../model/umriss';
 import type { BoatPreset, PropType } from '../model/types';
 import { buildHydro, G, propDiameter, resistance, rightingMoment, RHO_W, type HydroModel } from './hydro';
@@ -200,7 +200,8 @@ export function buildManeuverParams(b: BoatPreset): ManeuverParams {
   }
   if (!mo && r.handling === 'rollfock') parts.push({ a: r.I * r.mastHeightFactor * 0.16, x: h.loa / 2 + r.bowsprit - 0.2, z: deck + r.I * r.mastHeightFactor * 0.4 });
   if (!mo && r.mizzen && (r.rigType === 'ketsch' || r.rigType === 'yawl' || r.rigType === 'schoner')) {
-    parts.push({ a: (r.mizzen.P + 1) * 0.28, x: h.loa / 2 - r.mizzen.mastFromBow, z: deck + r.mizzen.P * 0.45 });
+    const hoch = r.mizzen.P + (r.mizzen.gaffel ? gaffelMass(r.mizzen.gaffel).hoch + PIEKFALL : 0);
+    parts.push({ a: (hoch + 1) * 0.28, x: h.loa / 2 - r.mizzen.mastFromBow, z: deck + hoch * 0.45 });
   }
   const gq = (z: number) => windAtHeight(1, z) ** 2; // Staudruck relativ zu 10 m
   const windAreaSide = parts.reduce((s, p) => s + p.a * gq(p.z), 0) * (tr.windage ?? 1);

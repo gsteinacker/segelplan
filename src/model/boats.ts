@@ -336,8 +336,8 @@ export const BOATS: BoatPreset[] = [
     name: 'Klassischer Schoner 40 ft (generisch)',
     year: '≈1930 Stil',
     designer: '—',
-    source: 'Typische Werte, kein konkretes Modell; Aussehen nach Fotos der „Coaster II“ (Murray Peterson, 1933)',
-    note: 'Zwei Masten, Klüverbaum. Gaffeln sind als Hochsegel vereinfacht.',
+    source: 'Typische Werte, kein konkretes Modell; Gaffeln, Masthöhen und Aussehen nach Fotos der „Coaster II“ (Murray Peterson, 1933)',
+    note: 'Zwei Masten mit Gaffelsegeln, Klüverbaum. Das Toppsegel über der Gaffel fehlt.',
     hull: {
       loa: 12.2, lwl: 9.6, beam: 3.5, bwl: 3.1, draft: 1.8, displacement: 11000, ballast: 4200,
       freeboard: 1.1, keel: 'langkiel', stern: 'spiegel', clrFromBow: 0.55, hullColor: '#efece2',
@@ -348,16 +348,16 @@ export const BOATS: BoatPreset[] = [
       sectionFullness: 1.9,
     },
     rig: {
-      rigType: 'schoner', I: 12.5, J: 3.6, P: 12.0, E: 5.0, mastFromBow: 6.6, boomHeight: 1.0,
+      rigType: 'schoner', I: 12.5, J: 3.6, P: 5.8, E: 5.0, gaffel: { laenge: 4, winkel: 45 }, mastFromBow: 6.6, boomHeight: 1.0,
       mastHeightFactor: 1, fractional: 0.8, headsailOverlap: 1.0, handling: 'stagreiter', furl: 0,
       secondJib: 'keine', cloth: 'baumwolle', mainReef: 0, mainRoach: 0.0, bowsprit: 1.6,
-      mizzen: { P: 9.5, E: 3.0, mastFromBow: 3.4 },
+      mizzen: { P: 6.0, E: 3.0, mastFromBow: 3.4, gaffel: { laenge: 3, winkel: 39 } },
     },
-    // optimierter Trimm für 12 kn wahren Wind, TWA 50° (4,5 kn, 7° Krängung)
+    // optimierter Trimm für 12 kn wahren Wind, TWA 50° (3,9 kn, 5° Krängung)
     startTrims: {
-      main: { sheet: 17, twist: 24.6, camber: 0.135, draft: 0.54 },
-      foresail: { sheet: 28.3, twist: 5.3, camber: 0.11, draft: 0.53 },
-      jib: { sheet: 29.6, twist: 11.5, camber: 0.114, draft: 0.3 },
+      main: { sheet: 19.6, twist: 0, camber: 0.091, draft: 0.55 },
+      foresail: { sheet: 28.4, twist: 0, camber: 0.091, draft: 0.55 },
+      jib: { sheet: 29.6, twist: 13.1, camber: 0.108, draft: 0.345 },
     },
   },
 ];

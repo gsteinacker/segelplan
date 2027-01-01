@@ -181,6 +181,9 @@ export interface ManoeuvreTrim {
   windHebel?: number;
 }
 
+/** Gaffel: Spiere an der Oberkante des Segels, Länge (m) und Winkel über der Waagerechten (°) */
+export interface Gaffel { laenge: number; winkel: number }
+
 export interface RigParams {
   rigType: RigType;
   I: number;  // Vorstaghöhe über Deck
@@ -204,7 +207,9 @@ export interface RigParams {
   /** Segel, die nicht gesetzt sind (z. B. Groß geborgen) */
   hidden?: SailRole[];
   /** optionale Besan-/Fockmast-Maße, sonst aus Hauptrigg abgeleitet */
-  mizzen?: { P: number; E: number; mastFromBow: number };
+  mizzen?: { P: number; E: number; mastFromBow: number; gaffel?: Gaffel };
+  /** Gaffel am Großsegel, sonst Hochsegel; P reicht dann nur bis zur Klau */
+  gaffel?: Gaffel;
 }
 
 export interface SailTrim {

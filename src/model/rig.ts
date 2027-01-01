@@ -1,4 +1,4 @@
-import type { BoatPreset, ClothType, SailRole, SailTrim, Trims, V3 } from './types';
+import type { BoatPreset, ClothType, SailRole, SailTrim, Trims, V3, Gaffel } from './types';
 
 // Koordinaten (aufrechtes Boot): X nach vorn (Ursprung mittschiffs in der Wasserlinie),
 // Y nach oben (0 = Wasseroberfläche), Z nach Steuerbord. Wind kommt von Steuerbord, Lee = -Z.
@@ -51,6 +51,8 @@ export interface SailGeom {
   headsail: boolean;
   /** Segel am selben Vorliek (Passat-Doppelfock) */
   sharedLuff?: boolean;
+  /** Gaffelsegel: So viel höher als am Mast liegt die Oberkante am Ende der Gaffel (m) */
+  piek?: number;
   /** Vorliek folgt dem gebogenen Mast: Auslenkung nach vorn in halber Höhe (m) */
   luffBend?: number;
 }
@@ -79,6 +81,11 @@ export const DEFAULT_TRIMS: Trims = {
   foresail: { sheet: 8, twist: 10, camber: 0.11, draft: 0.45 },
 };
 
+/** Anstieg der Gaffel von der Klau bis zur Nock und ihre waagerechte Länge (m) */
+export const gaffelMass = (g: Gaffel) => ({ hoch: g.laenge * Math.sin((g.winkel * Math.PI) / 180), breit: g.laenge * Math.cos((g.winkel * Math.PI) / 180) });
+/** So hoch über der Nock endet der Mast (m): Platz für das Piekfall, abgegriffen am Foto der „Coaster II“ */
+export const PIEKFALL = 1.3;
+
 export function buildRig(b: BoatPreset, trims: Trims): RigGeom {
   const r = b.rig;
   const h = b.hull;
@@ -101,7 +108,7 @@ export function buildRig(b: BoatPreset, trims: Trims): RigGeom {
   // oder beim Schoner der Fockmast achtern.
   const L = h.loa;
   let mainA = r.mastFromBow;
-  let mz: { P: number; E: number; mastFromBow: number } | null = null;
+  let mz: { P: number; E: number; mastFromBow: number; gaffel?: Gaffel } | null = null;
   if (r.rigType === 'ketsch' || r.rigType === 'yawl' || r.rigType === 'schoner') {
     const fits = (m: { mastFromBow: number }) =>
       r.rigType === 'ketsch' ? m.mastFromBow > mainA + 0.25 * L && m.mastFromBow <= 0.88 * L // vor dem Ruderkopf
@@ -129,7 +136,9 @@ export function buildRig(b: BoatPreset, trims: Trims): RigGeom {
   }
   const mainDeck = deckHeight(b, mainA);
   const fractional = r.rigType === 'slup_topp' || r.rigType === 'kutter' || r.rigType === 'ketsch' || r.rigType === 'yawl' ? 1 : r.fractional;
-  const mainTop = mainDeck + Math.max(I / fractional, r.boomHeight + mainP) + 0.25;
+  // Ein Reff nimmt einen Streifen nach der ganzen Segelhöhe weg (Modell); bei der Gaffel geht er allein vom kurzen Vorliek ab
+  const gross = r.gaffel && gaffelMass(r.gaffel);
+  const mainTop = mainDeck + Math.max(I / fractional, r.boomHeight + mainP + (gross ? gross.hoch + PIEKFALL : 0)) + 0.25;
   const mastD = 0.009 * (mainTop - mainDeck) + 0.03;
   const mainX = X(mainA);
   masts.push({ x: mainX, base: mainDeck, top: mainTop, diameter: mastD, boomHeight: mainDeck + r.boomHeight, boomLength: mainE * 1.04, role: 'main' });
@@ -139,9 +148,10 @@ export function buildRig(b: BoatPreset, trims: Trims): RigGeom {
     sails.push({
       role: 'main', label: r.rigType === 'schoner' ? 'Großsegel (Großmast)' : 'Großsegel',
       luffBottom: [mainX - mastD / 2, mainDeck + r.boomHeight + 0.05, 0],
-      luffTop: [mainX - mastD / 2, mainDeck + r.boomHeight + mainP * reefFactor, 0],
+      luffTop: [mainX - mastD / 2, mainDeck + r.boomHeight + mainP - (mainP + (gross?.hoch ?? 0)) * (1 - reefFactor), 0],
       footChord: mainE * reefFoot,
-      headChord: mainE * (0.03 + 0.9 * Math.max(0, r.mainRoach - 0.1)),
+      headChord: gross ? gross.breit : mainE * (0.03 + 0.9 * Math.max(0, r.mainRoach - 0.1)),
+      piek: gross?.hoch,
       roach: r.mainRoach,
       trim: { ...trims.main },
       cloth: r.cloth, furl: 0, onMast: true, mastDiameter: mastD,
@@ -159,7 +169,8 @@ export function buildRig(b: BoatPreset, trims: Trims): RigGeom {
     const a = mz.mastFromBow;
     const deck = deckHeight(b, a);
     const mP = mz.P * k;
-    const top = deck + r.boomHeight + mP + 0.25;
+    const gaffel = mz.gaffel && gaffelMass(mz.gaffel);
+    const top = deck + r.boomHeight + mP + (gaffel ? gaffel.hoch + PIEKFALL : 0) + 0.25;
     const d = 0.009 * (top - deck) + 0.025;
     const x = X(a);
     const role: SailRole = isSchooner ? 'foresail' : 'mizzen';
@@ -168,7 +179,7 @@ export function buildRig(b: BoatPreset, trims: Trims): RigGeom {
       role, label: isSchooner ? 'Schonersegel (Fockmast)' : r.rigType === 'yawl' ? 'Besan (Yawl)' : 'Besan',
       luffBottom: [x - d / 2, deck + r.boomHeight + 0.05, 0],
       luffTop: [x - d / 2, deck + r.boomHeight + mP, 0],
-      footChord: mz.E, headChord: mz.E * 0.04, roach: 0.03,
+      footChord: mz.E, headChord: gaffel ? gaffel.breit : mz.E * 0.04, roach: gaffel ? 0 : 0.03, piek: gaffel?.hoch,
       trim: { ...trims[role] }, cloth: r.cloth, furl: 0, onMast: true, mastDiameter: d,
       color: '#f3efe4', headsail: false,
     });
@@ -316,7 +327,7 @@ export function sailPoint(s: SailGeom, shape: SailShape, u: number, v: number, o
   const camb = shape.camber * (0.88 + 0.24 * v);
   const y = camb * c * camberShape(u, shape.draft) * shape.bulgeSign;
   out[0] = lx + dx * u * c + nx * y;
-  out[1] = ly;
+  out[1] = ly + (s.piek ?? 0) * u * v; // Gaffel: Oberkante steigt zur Nock, das Unterliek bleibt gerade
   out[2] = lz + dz * u * c + nz * y;
   return out;
 }
@@ -338,7 +349,7 @@ export function sailArea(s: SailGeom): number {
   const h = Math.hypot(s.luffTop[0] - s.luffBottom[0], s.luffTop[1] - s.luffBottom[1]);
   let a = 0;
   for (let i = 0; i < n; i++) a += chordAt(s, (i + 0.5) / n);
-  return (a / n) * h;
+  return (a / n) * (h + (s.piek ?? 0) / 2); // unter der Gaffel ist das Segel im Mittel um den halben Anstieg höher
 }
 
 /** Weiter öffnet keine Schot (Faustregel): Der Großbaum liegt bei rund 80° an Wanten und Salingen an; das Schothorn

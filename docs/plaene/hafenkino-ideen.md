@@ -88,7 +88,7 @@ Die „zweite Fock“ ist also die Fock, und das heutige Vorsegel wird zum Klüv
 5. **Physik** (`sailForces.ts`, `vpp.ts`, `maneuver.ts`): mehr Segelfläche vorn verschiebt den Druckpunkt; Luvgierigkeit, Trimm, Wende und Beidrehen neu prüfen. Die Besan-Hebel im
    Manövermodell auf das Schonersegel übertragen.
 6. **Segelplan:** Bezeichnungen in `src/ui/cockpit.ts` und `src/ui/aufgaben.ts` angleichen („Zweite Fock“, „Vorsegel“).
-7. **Offen:** Gaffeln sind als Hochsegel vereinfacht. Echte Gaffelsegel wären ein eigener Schritt.
+7. Erledigt am 2027-01-01: Der Schoner fährt echte Gaffelsegel, auch in der Segelrechnung.
 
 ## Belegung des Hafens
 

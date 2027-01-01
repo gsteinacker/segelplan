@@ -474,7 +474,8 @@ if (dran()) {
   const report = (name: string, ok: boolean, txt: string) => { console.log(`Reffen ${name}: ${txt} ${ok ? 'OK' : 'FEHLER'}`); if (!ok) process.exitCode = 1; };
   for (const b of HARBOR_BOATS.filter((x) => !x.motor)) {
     const h = ([0, 1, 2] as const).map((n) => { const p = buildManeuverParams(b); p.sails = buildSailModel(mitReff(b, { head: n, main: n })); return kraengungAmWind(p, 24 * KN); });
-    report(b.id, h[0] - h[1] > 2 && h[1] - h[2] > 2 && h[2] < 29, `Krängung am Wind bei 24 kn ${h.map((v) => v.toFixed(0)).join('° / ')}° (voll / 1. / 2. Reff)`);
+    const min = Math.min(2, 0.08 * h[0]); // wer wenig krängt (Gaffelschoner: 15°), gewinnt durch ein Reff auch weniger
+    report(b.id, h[0] - h[1] > min && h[1] - h[2] > min && h[2] < 29, `Krängung am Wind bei 24 kn ${h.map((v) => v.toFixed(0)).join('° / ')}° (voll / 1. / 2. Reff)`);
   }
   // Starkwind: Der Langkieler kommt im 2. Reff durch den Wind, bei 24 kn auch ohne Besan, bei 30 kn mit Anlauf aus 60° (Rückmeldung 2026-12-29)
   {

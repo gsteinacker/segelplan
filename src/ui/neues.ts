@@ -21,8 +21,8 @@ export interface Neuerung {
 export const NEUES: Neuerung[] = [
   {
     datum: '2027-01-01', app: 'Hafenkino und Segelplan', titel: 'Elf Boote nach Fotos neu gebaut', vorn: true,
-    text: 'Vom Folkeboot bis zum Motorkreuzer sehen elf Boote jetzt ihren Vorbildern ähnlich: Steven und Heck, Kajüte, Fenster, Plicht und Farben sind nach Fotos und Rissen gebaut. Neu dabei sind eine Vindö 40, eine Hanse 342 und eine X-35.',
-    bild: { name: 'boote', alt: 'Ein weißer Schoner mit Mahagonistreifen und zwei Holzmasten unter Segeln vor einem bewaldeten Ufer' },
+    text: 'Vom Folkeboot bis zum Motorkreuzer sehen elf Boote jetzt ihren Vorbildern ähnlich: Steven und Heck, Kajüte, Fenster, Plicht und Farben sind nach Fotos und Rissen gebaut. Neu dabei sind eine Vindö 40, eine Hanse 342 und eine X-35. Der Schoner fährt jetzt Gaffelsegel: am Wind langsamer, raumschots schneller.',
+    bild: { name: 'boote', alt: 'Ein weißer Schoner mit Mahagonistreifen und zwei Holzmasten unter Gaffelsegeln vor einem bewaldeten Ufer' },
     link: { href: '/hafenkino/?boot=schoner&hafen=dyvig&zeit=tag', text: 'Mit dem Schoner in die Dyvig' },
   },
   {

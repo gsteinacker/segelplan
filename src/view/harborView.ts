@@ -62,7 +62,7 @@ export function buildMooredBoat(b: BoatPreset, bild: BootsBild = {}): THREE.Grou
     if (!bild.nachbar) {
       // eigenes Boot: ausgeformte Persenning mit Baum und Schot
       const L = b.hull.loa, x = L / 2 - mastA, schotA = Math.min(mastA + len * 0.9, L * 0.86);
-      const q = buildBaum({ x, y: height, laenge: len, deck: deckHeight(b, mastA), holz: b.hull.optik?.masttop ? b.hull.optik.mast : undefined, schot: role === 'main' ? [L / 2 - schotA, deckHeight(b, schotA) + 0.1] : undefined, farbe: b.hull.optik?.persenning ?? b.hull.optik?.sprayhood ?? `#${cover.color.getHexString()}` });
+      const q = buildBaum({ x, y: height, laenge: len, deck: deckHeight(b, mastA), gaffel: (role === 'main' ? b.rig.gaffel : b.rig.mizzen?.gaffel)?.laenge, holz: b.hull.optik?.masttop ? b.hull.optik.mast : undefined, schot: role === 'main' ? [L / 2 - schotA, deckHeight(b, schotA) + 0.1] : undefined, farbe: b.hull.optik?.persenning ?? b.hull.optik?.sprayhood ?? `#${cover.color.getHexString()}` });
       q.userData.furled = role;
       g.add(q);
       return;

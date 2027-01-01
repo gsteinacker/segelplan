@@ -80,7 +80,8 @@ Erst Boote, die vorhandene Teile nutzen, dann die modernen, die sich neue Teile 
 
 ### Schoner (fertig)
 
-- Nur Aussehen, nach Fotos der [„Coaster II“](https://commons.wikimedia.org/wiki/Category:Coaster_II_(ship,_1933)) (Murray Peterson, 1933; 1. Januar 2027). Neu: `masttop`, Bäume aus Holz. Gaffeln bleiben als Hochsegel vereinfacht.
+- Nur Aussehen, nach Fotos der [„Coaster II“](https://commons.wikimedia.org/wiki/Category:Coaster_II_(ship,_1933)) (Murray Peterson, 1933; 1. Januar 2027). Neu: `masttop`, Bäume aus Holz.
+- Gaffelsegel an beiden Masten, auch in der Segelrechnung: `gaffel` im Rigg (Länge, Winkel), `piek` am Segel. Längen und Winkel am Foto unter Segeln abgegriffen. Bei 12 kn gerechnet: am Wind (50°) 3,9 statt 4,6 kn, halber Wind gleich, raumschots (140°) 5,6 statt 5,1 kn. Ein Reff nimmt denselben Anteil der Fläche weg wie beim Hochsegel. Das Toppsegel fehlt.
 
 ### Motorkreuzer (fertig)
 
@@ -148,4 +149,5 @@ Die elf Commits werden gesammelt und zusammen ausgeliefert. Dann passen Neuigkei
 - [x] 10 Schoner 40 ft
 - [x] 11 Motorkreuzer 34 ft
 - [x] Neuigkeit mit Bild
-- [ ] zusammen ausliefern, auf Zuruf
+- [x] zusammen ausgeliefert am 2027-01-01
+- [x] Schoner mit Gaffelsegeln
