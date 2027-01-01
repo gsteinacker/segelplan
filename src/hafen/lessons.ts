@@ -162,8 +162,10 @@ export function gehtNicht(l: HarborLesson, b: BoatPreset): string | null {
   if (l.strahl && b.hull.doppelruder) return 'Nicht mit Doppelruder: Der Schraubenstrahl trifft die Ruder nicht';
   return null;
 }
+/** Saildrive mit unter 3,5 kW je Tonne (Hanse 342, X-35): kommt bei 10 kn auflandig nicht sauber vom Kai (Modell) */
+const schwach = (b: BoatPreset) => !!b.hull.saildrive && !!b.hull.enginePower && b.hull.enginePower / b.hull.displacement < 0.0035;
 /** Wind der Lektion (kn); mit Doppelruder und kleiner Maschine manchmal weniger */
-export const lektionsWind = (l: HarborLesson, b: BoatPreset) => (b.hull.doppelruder ? l.setup.windDoppelruder : undefined) ?? l.setup.wind.kn;
+export const lektionsWind = (l: HarborLesson, b: BoatPreset) => (b.hull.doppelruder || schwach(b) ? l.setup.windDoppelruder : undefined) ?? l.setup.wind.kn;
 
 // ── Hilfen ─────────────────────────────────────────────────────────────
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));

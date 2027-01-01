@@ -1,6 +1,6 @@
 # Fahrboote nach Fotos
 
-Stand 2027-01-01. In Arbeit: 7 von 11 fertig. Zwischendurch wird nur committet; ausgeliefert wird auf Zuruf (Wunsch des Eigners). Gehört zu Paket H in [reihenfolge.md](reihenfolge.md).
+Stand 2027-01-01. In Arbeit: 8 von 11 fertig. Zwischendurch wird nur committet; ausgeliefert wird auf Zuruf (Wunsch des Eigners). Gehört zu Paket H in [reihenfolge.md](reihenfolge.md).
 
 **Ziel:** Alle 14 Boote, die man fahren kann, sollen ihrem Vorbild so ähnlich sehen wie die Auguste, die Sunbeam 40 und die Avenir. Diese drei waren zu Beginn fertig, **11 offen**.
 **Regeln:** ein Boot nach dem anderen, auch bei der Fotosuche. Je Boot ein Commit. Eine gemeinsame Neuigkeit für alle am Ende.
@@ -25,7 +25,7 @@ Erst Boote, die vorhandene Teile nutzen, dann die modernen, die sich neue Teile 
 | 5 ✓ | Folkeboot | Nordisches Folkeboot aus Holz | Klinkerplanken, kurze Kajüte, offene Plicht, Spiegel, Ruder, Holzmast | mittel |
 | 6 ✓ | Sun Odyssey 349 | SO 349, 2014 | Steven, Kimmkante, offenes Heck mit Badeplattform, Fensterband, ein oder zwei Räder | groß |
 | 7 ✓ | Fahrtenkreuzer 38 ft | Vorschlag: Hanse 388 | Steven, Deckslinie, flache Kajüte, Rumpffenster, zwei Räder; Teile von Nr. 6 | mittel |
-| 8 | Serien-Fahrtenyacht 34 ft → **Hanse 342** | Hanse 342, 2005 (Wunsch: Hanse oder Bavaria) | Heck mit Durchgang, Kajüte, Fenster, Selbstwendefock | mittel |
+| 8 ✓ | Serien-Fahrtenyacht 34 ft → **Hanse 342** | Hanse 342, 2005 (Wunsch: Hanse oder Bavaria) | Heck mit Durchgang, Kajüte, Fenster, Selbstwendefock | mittel |
 | 9 | Performance-Yacht 36 ft → **X-35** | X-Yachts X-35, 2005 (Wunsch: eine X) | flaches Deck, niedrige Kajüte, offenes Heck, Steuerung | mittel |
 | 10 | Schoner 40 ft | echter kleiner Gaffel- oder Stagsegelschoner, an den Fotos auszusuchen | Klüverbaum, Deckshaus, Schanzkleid, Spiegel, Takelage | groß |
 | 11 | Motorkreuzer 34 ft | niederländischer Verdränger mit Flybridge, an den Fotos auszusuchen | Salon, Fenster, Flybridge, Heckplattform, Rumpflinie; heute das gröbste Modell | groß |
@@ -67,6 +67,11 @@ Erst Boote, die vorhandene Teile nutzen, dann die modernen, die sich neue Teile 
 ### Fahrtenkreuzer 38 nach der Hanse 388 (fertig)
 
 - Nur Aussehen, Name bleibt allgemein. Quellen (1. Januar 2027): [Hanse Yachts UK mit Riss](https://www.hanseyachts.co.uk/range/hanse-388), De Valk [810815](https://www.devalk.nl/en/yachtbrokerage/810815/HANSE-388.html) und [811438](https://www.devalk.nl/en/yachtbrokerage/811438/HANSE-388.html). Neu: `zweiRaeder`, `suellhoch`.
+
+### Hanse 342 (fertig)
+
+- Maße und Rigg aus dem [Werftblatt von 2006](https://www.hinelson.com/blog/wp-content/uploads/2019/07/Standardspec-hanse-342-1.pdf), Fotos: [Commons](https://commons.wikimedia.org/wiki/File:Hanse_342_reaching_copy.jpg), [De Valk 812041](https://www.devalk.nl/en/yachtbrokerage/812041/HANSE-342.html) (1. Januar 2027).
+- Mit ihren echten 15,3 kW kommt sie in der Lektion „Achterspring“ bei 10 kn auflandigem Wind nicht sauber los. Yachten mit Saildrive und unter 3,5 kW je Tonne fahren diese Lektion deshalb wie Boote mit Doppelruder bei 7 kn (`lektionsWind`).
 
 ### Hanse 342 und X-35
 
@@ -127,7 +132,7 @@ Der Text wird am Ende an das angepasst, was wirklich gebaut ist.
 - [x] 5 Folkeboot
 - [x] 6 Sun Odyssey 349
 - [x] 7 Fahrtenkreuzer 38 ft
-- [ ] 8 Hanse 342 (bisher Serien-Fahrtenyacht 34 ft)
+- [x] 8 Hanse 342 (bisher Serien-Fahrtenyacht 34 ft)
 - [ ] 9 X-35 (bisher Performance-Yacht 36 ft)
 - [ ] 10 Schoner 40 ft
 - [ ] 11 Motorkreuzer 34 ft
