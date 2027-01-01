@@ -1234,7 +1234,7 @@ export class Mooring {
         const best = this.landSide(l.side);
         const other = this.landSide((-l.side) as 1 | -1);
         // falsche Seite: an der anderen Bordwand könnte man jetzt übersteigen, an dieser nicht
-        if (!fixed && (l.def.side !== 0 || l.fix) && best.gap > STEP_GAP + 0.8 && other.gap < STEP_GAP + 0.3 && !pile && this.woran() !== 'dalben' && this.woran() !== 'box') {
+        if (!fixed && (l.def.side !== 0 || l.fix) && best.gap > STEP_GAP + 0.8 && other.gap < STEP_GAP + 0.3 && !pile && this.woran() !== 'dalben' && this.woran() !== 'box' && !this.stepCheck(cx, l.side).ok) {
           // Im Vorbeifahren an einem Kai auf der anderen Seite bleibt es beim Auftrag: erst melden, wenn das Boot dort liegt
           if (this.pointSpeed(0, 0) > 0.1) j.t = 0;
           j.t += dt;

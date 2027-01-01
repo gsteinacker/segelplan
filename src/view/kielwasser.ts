@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { OHNE_VERDECKUNG } from './berge';
 
 // Kielwasser und Bugwelle fahrender Boote, nur Bild ohne Wirkung im Fahrmodell.
 // Stärke nach der Rumpfgeschwindigkeit v ≈ 1,25·√L m/s (Faustregel 1,34·√(LWL in ft) kn), Keilwinkel 19,5° nach Kelvin,
@@ -114,7 +115,7 @@ class Spur {
   bewege(x: number, y: number, psi: number, L: number, B: number, t: number) {
     if (L !== this.L) this.baueBug(L, B);
     const a = this.alt, dt = a ? t - a.t : 0;
-    if (a && (dt < 0 || Math.hypot(x - a.x, y - a.y) > 15)) { this.pkt = []; this.v = 0; } // neu begonnen oder versetzt statt gefahren
+    if (a && (dt < 0 || Math.hypot(x - a.x, y - a.y) > Math.max(15 * dt, 3))) { this.pkt = []; this.v = 0; } // neu begonnen oder versetzt statt gefahren
     else if (a && dt > 1e-4) {
       const vx = (x - a.x) / dt, vy = (y - a.y) / dt, vl = vx * Math.cos(psi) + vy * Math.sin(psi);
       this.v += (vl - this.v) * Math.min(1, dt * 2);
@@ -156,6 +157,7 @@ export class Kielwasser {
   private mat = spurMaterial(this.hell);
   private spuren = new Map<object, Spur>();
   private runde = 0;
+  constructor() { this.group.name = 'kielwasser'; }
 
   /** Helligkeit des Schaums: Tag 1, Abend und Nacht dunkler */
   setHell(h: number) { this.hell.value = h; }
@@ -163,6 +165,8 @@ export class Kielwasser {
   /** @param boote key: dasselbe Objekt, solange es dasselbe Boot ist (z. B. seine Gruppe); t: Simulationszeit (s) */
   bewege(boote: { key: object; x: number; y: number; psi: number; L: number; B: number }[], t: number) {
     this.runde++;
+    // nicht in die Umgebungsverdeckung (Stufe „hoch“): Die flachen Bänder dunkelten dort das Wasser ums Boot schwarz ab
+    OHNE_VERDECKUNG.add(this.group);
     for (const b of boote) {
       let s = this.spuren.get(b.key);
       if (!s) { s = new Spur(this.mat, this.hell); this.spuren.set(b.key, s); this.group.add(s.spur, s.bug); }

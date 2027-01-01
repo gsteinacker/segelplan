@@ -1,37 +1,50 @@
 import * as THREE from 'three';
-import { felsHoehe, type Fels } from '../hafen/fels';
+import { felsHoehe, imFels, naechsteKante, rauschen, riss, SOCKEL, type Fels } from '../hafen/fels';
 
 // Granitkuppe der Schären (ADR 0051): Netz über dem Umriss mit der Höhe aus felsHoehe, damit Crew und Haken genau darauf stehen.
-// Farbe nach Fotos aus Bohuslän (Augenschein): rötlich grauer Granit, an der Wasserlinie dunkel und nass, darüber ein heller Salzrand.
+// Farben nach Fotos aus Bohuslän (Augenschein): rötlich grauer Granit; über dem Wasser die typischen Bänder der Felsküste,
+// zuerst nass und dunkel, dann schwarze Flechten, darüber orange Flechten, oben graue Flechtenflecken. Körnung je Bildpunkt.
 
-const RASTER = 0.6;
+const RASTER = 0.4;
 
-function wert(i: number, j: number) { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); }
-/** Wertrauschen 0 … 1 */
-function rauschen(x: number, y: number) {
-  const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
-  return (wert(i, j) * (1 - u) + wert(i + 1, j) * u) * (1 - v) + (wert(i, j + 1) * (1 - u) + wert(i + 1, j + 1) * u) * v;
+const FARBE = {
+  granit: new THREE.Color('#968b87'), rot: new THREE.Color('#a98476'), hell: new THREE.Color('#c9bdb3'),
+  nass: new THREE.Color('#34302c'), schwarz: new THREE.Color('#262523'), orange: new THREE.Color('#c98a3e'),
+  grau: new THREE.Color('#8e948a'), wasser: new THREE.Color('#0f4a55'), riss: new THREE.Color('#3b3532'),
+};
+
+function farbeAn(x: number, y: number, z: number, c: THREE.Color) {
+  const n1 = rauschen(x * 0.3, y * 0.3), n2 = rauschen(x * 1.1 + 3, y * 1.1), n3 = rauschen(x * 0.7 - 4, y * 0.7 + 8);
+  c.copy(FARBE.granit).lerp(FARBE.rot, Math.max(0, n1 - 0.25) * 0.9).lerp(FARBE.hell, Math.max(0, n2 - 0.6) * 1.2);
+  // graue Flechten oben, fleckig
+  if (z > 1.3) c.lerp(FARBE.grau, Math.max(0, n3 - 0.5) * 1.5 * Math.min(1, (z - 1.3) / 0.5));
+  // orange Flechten im Spritzwasser, nach oben ausfransend
+  const oben = 1.15 + 0.35 * n2;
+  if (z > 0.55 && z < oben) c.lerp(FARBE.orange, 0.75 * Math.min(1, (z - 0.55) / 0.15) * Math.min(1, (oben - z) / 0.2) * (0.5 + 0.5 * n3));
+  // schwarzes Band direkt darüber, darunter nass
+  const band = 0.6 + 0.12 * n1;
+  if (z < band) c.lerp(FARBE.schwarz, Math.min(1, (band - z) / 0.12) * 0.85);
+  if (z < 0.12) c.lerp(FARBE.nass, Math.min(1, (0.12 - z) / 0.2));
+  // unter Wasser in die Farbe des Wassers übergehen, sonst zeichnet sich der Rand des Netzes ab
+  if (z < -0.1) c.lerp(FARBE.wasser, Math.min(1, (-0.1 - z) / 0.9));
+  const r = riss(x, y);
+  if (r > 0) c.lerp(FARBE.riss, r * 0.45);
 }
 
 export function buildFels(f: Fels): THREE.Mesh {
   const xs = f.pts.map((p) => p[0]), ys = f.pts.map((p) => p[1]);
-  const x0 = Math.min(...xs) - 3, x1 = Math.max(...xs) + 3, y0 = Math.min(...ys) - 3, y1 = Math.max(...ys) + 3;
+  const x0 = Math.min(...xs) - 1.5, x1 = Math.max(...xs) + 1.5, y0 = Math.min(...ys) - 1.5, y1 = Math.max(...ys) + 1.5;
   const nx = Math.ceil((x1 - x0) / RASTER), ny = Math.ceil((y1 - y0) / RASTER);
-  const ort: number[] = [], farbe: number[] = [], idx: number[] = [], nr = new Int32Array((nx + 1) * (ny + 1)).fill(-1);
-  const granit = new THREE.Color('#9b8983'), rot = new THREE.Color('#a57c6c'), nass = new THREE.Color('#3f3a36'), salz = new THREE.Color('#d6d0c6'), flechteFarbe = new THREE.Color('#4a4640'), c = new THREE.Color();
+  const ort: number[] = [], farbe: number[] = [], idx: number[] = [], nr = new Int32Array((nx + 1) * (ny + 1)).fill(-1), c = new THREE.Color();
   for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
-    const x = x0 + i * RASTER, y = y0 + j * RASTER, z = felsHoehe(f, x, y);
+    let x = x0 + i * RASTER, y = y0 + j * RASTER;
+    // knapp außerhalb: auf den Rand des Sockels ziehen, damit er glatt endet statt in Stufen des Rasters
+    if (!imFels(f, x, y)) { const k = naechsteKante(f, x, y); if (k.d > SOCKEL + 1.5 * RASTER) continue; if (k.d > SOCKEL) { x = k.x + ((x - k.x) * SOCKEL * 0.999) / k.d; y = k.y + ((y - k.y) * SOCKEL * 0.999) / k.d; } }
+    const z = felsHoehe(f, x, y);
     if (z === null) continue;
     nr[j * (nx + 1) + i] = ort.length / 3;
     ort.push(x, z, -y);
-    const fleck = rauschen(x * 0.35, y * 0.35) * 0.6 + rauschen(x * 1.4, y * 1.4) * 0.4, flechte = rauschen(x * 0.8 + 7, y * 0.8 - 3);
-    c.copy(granit).lerp(rot, fleck * 0.8).multiplyScalar(0.82 + 0.3 * rauschen(x * 3.1, y * 3.1));
-    // dunkle Flechten oben auf der Kuppe, Risse als feine dunkle Linien quer über den Fels
-    if (z > 1) c.lerp(flechteFarbe, Math.max(0, flechte - 0.55) * 1.6);
-    const riss = Math.abs(Math.sin(x * 0.42 + y * 0.9 + 2 * rauschen(x * 0.2, y * 0.2)));
-    if (riss < 0.05) c.multiplyScalar(0.6 + 8 * riss);
-    if (z < 0.5) c.lerp(nass, Math.min(1, (0.5 - z) / 0.35));
-    else if (z < 1.0) c.lerp(salz, 0.45 * (1 - Math.abs(z - 0.75) / 0.25));
+    farbeAn(x, y, z, c);
     farbe.push(c.r, c.g, c.b);
   }
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
@@ -43,7 +56,22 @@ export function buildFels(f: Fels): THREE.Mesh {
   g.setAttribute('position', new THREE.Float32BufferAttribute(ort, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(farbe, 3));
   g.setIndex(idx); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 }));
-  m.castShadow = true; m.receiveShadow = true; m.name = 'fels';
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
+  // Körnung des Granits: Feldspat hell und rötlich, Glimmer dunkel; je Bildpunkt, sonst verschwimmt es zwischen den Netzpunkten
+  mat.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFelsOrt;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvFelsOrt = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vFelsOrt;
+      float felsHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float felsKorn(vec2 p) { vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(felsHash(i), felsHash(i + vec2(1, 0)), u.x), mix(felsHash(i + vec2(0, 1)), felsHash(i + vec2(1, 1)), u.x), u.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      { vec2 q = vFelsOrt.xz; float k = felsKorn(q * 9.0) * 0.55 + felsKorn(q * 23.0) * 0.45;
+        diffuseColor.rgb *= 0.82 + 0.34 * k; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1), smoothstep(0.78, 0.9, felsKorn(q * 31.0 + 7.0)) * 0.5); }`);
+  };
+  mat.customProgramCacheKey = () => 'fels';
+  const m = new THREE.Mesh(g, mat);
+  // wirft keinen Schatten: Bei tiefer Sonne gäbe die flache Kuppe auf sich selbst und unter Wasser gestufte schwarze Flächen
+  m.castShadow = false; m.receiveShadow = true; m.name = 'fels';
   return m;
 }
