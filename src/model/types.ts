@@ -26,6 +26,8 @@ export interface BootsOptik {
   };
   /** Rumpf: lackiert in `hullColor` oder geklinkerte Mahagoniplanken */
   rumpf: 'lack' | 'klinker';
+  /** Farbton geklinkerter Planken, sonst rotes Mahagoni */
+  holzton?: string;
   deck: 'teak' | 'hell';
   aufbau: 'mahagoni' | 'weiss';
   /** Kajütdach mit Teakstäben in einem Mahagonirahmen (sonst weiß) */
@@ -52,7 +54,7 @@ export interface BootsOptik {
     stufe?: number;
     /** steile, im Grundriss runde Vorderseite */
     rund?: boolean;
-    /** Fenster einzeln: Mitte (Anteil der Länge vom Bug), Breite (m) und Höhe (m, sonst 0,17; ab 0,25 mit schräger Vorderkante), sonst gleichmäßig verteilt */
+    /** Fenster einzeln: Mitte (Anteil der Länge vom Bug), Breite (m) und Höhe (m, sonst 0,17; ab 0,25 mit schräger Vorderkante; Bullaugen oval in dieser Breite), sonst gleichmäßig verteilt */
     fenster?: [number, number, number?][];
     /** Luken auf dem Dach statt im Vordeck: Mitte (Anteil der Länge) und Kantenlänge (m) */
     luken?: [number, number][];
@@ -95,6 +97,8 @@ export interface BootsOptik {
   rad?: number;
   /** Tuchfarbe der Sprayhood; nur am eigenen Boot */
   sprayhood?: string;
+  /** Tuchfarbe der Großsegelpersenning, sonst wie die Sprayhood; nur am eigenen Boot */
+  persenning?: string;
   /** Tuchfarbe des umgelegten Biminis über der Plicht; nur am eigenen Boot */
   bimini?: string;
   /** Solarmodul an der Reling neben der Plicht, je Seite; nur am eigenen Boot */

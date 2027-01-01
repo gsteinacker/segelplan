@@ -119,7 +119,7 @@ function rumpfMaterial(o: BootsOptik, farbe: string, laenge: number): THREE.Mesh
     uAnti: { value: new THREE.Color(o.unterwasser ?? '#1c2b4a') }, uPass: { value: new THREE.Color(o.wasserpass ?? '#e9e6dc') },
     uStreifen: { value: new THREE.Color(o.streifen ?? farbe) }, uMitStreifen: { value: o.streifen ? 1 : 0 }, uStreifenLage: { value: new THREE.Vector2(...(o.streifenLage ?? [0.13, 0.2])) },
     uLuecken: { value: new THREE.Vector4(-1, -1, -1, -1).fromArray([...(o.streifenLuecken ?? []).flat().map((q) => q * laenge), -1, -1, -1, -1]) },
-    uHolz: { value: holz ? mahagoniTextur() : null },
+    uHolz: { value: holz ? mahagoniTextur() : null }, uTon: { value: new THREE.Color(o.holzton ?? '#ffffff') }, uMitTon: { value: o.holzton ? 1 : 0 },
   };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
@@ -129,11 +129,12 @@ function rumpfMaterial(o: BootsOptik, farbe: string, laenge: number): THREE.Mesh
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vRumpf; varying float vHoehe; // vRumpf: Abstand vom Bug (m), Abwicklung unter der Deckskante (m), Gang
       uniform vec3 uAnti, uPass, uStreifen; uniform float uMitStreifen; uniform vec2 uStreifenLage; uniform vec4 uLuecken;
-      ${holz ? 'uniform sampler2D uHolz;' : ''}
+      ${holz ? 'uniform sampler2D uHolz; uniform vec3 uTon; uniform float uMitTon;' : ''}
       float kante(float x, float k) { float w = max(fwidth(x), 1e-4); return smoothstep(k - w, k + w, x); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       ${holz ? `float gang = floor(vRumpf.z), imGang = fract(vRumpf.z);
       vec3 rumpf = texture2D(uHolz, vec2(vRumpf.x / 2.4 + gang * 0.37, vRumpf.y / 0.6 + gang * 0.21)).rgb * (0.88 + 0.24 * fract(gang * 0.618));
+      rumpf = mix(rumpf, uTon * (0.45 + 4.6 * dot(rumpf, vec3(0.3, 0.6, 0.1))), uMitTon); // Maserung behalten, Farbton tauschen
       // Schattenfuge unter der überlappenden Plankenkante
       rumpf *= mix(0.4, 1.0, smoothstep(0.0, 0.1 + fwidth(vRumpf.z), imGang));` : 'vec3 rumpf = diffuseColor.rgb;'}
       float schraeg = vRumpf.x - 0.75 * vRumpf.y; // Lücken im Band laufen nach unten achteraus
@@ -463,13 +464,13 @@ function baue(boat: BoatPreset, hm: HydroModel, bild: BootsBild): THREE.Group {
     const fa = a0 + (modern ? 0.9 : 0.75), fl = a1 - 0.3 - fa;
     for (const s of [-1, 1]) {
       if (o.band) feld(M.farbe(o.band), s, a0 + 0.35, a1, 0.2, 0.86, 0.004);
-      if (kj.fenster) for (const [m, l, d] of kj.fenster) rundfenster(s, m * L, l, d);
+      if (kj.fenster && o.fenster !== 'bullaugen') for (const [m, l, d] of kj.fenster) rundfenster(s, m * L, l, d);
       else if (o.fenster === 'bullaugen') {
         // runde Fenster mit Messingring, flach auf der leicht geneigten Wand
-        const anzahl = Math.max(3, Math.round(fl / 0.75));
+        const fest = kj.fenster, anzahl = fest?.length ?? Math.max(3, Math.round(fl / 0.75));
         for (let i = 0; i < anzahl; i++) {
-          const a = fa + (fl * (i + 0.5)) / anzahl, m = p(a, s, 0.55, 0.006), e = 0.09 / H, r = Math.min(0.105, 0.3 * H);
-          const lage = (g: THREE.BufferGeometry) => { g.rotateX(-s * Math.atan(e)); g.translate(m.x, m.y, m.z); return g; };
+          const a = fest ? fest[i][0] * L : fa + (fl * (i + 0.5)) / anzahl, m = p(a, s, 0.55, 0.006), e = 0.09 / H, r = fest ? 0.24 * H : Math.min(0.105, 0.3 * H), oval = fest ? fest[i][1] / (2 * r) : 1;
+          const lage = (g: THREE.BufferGeometry) => { g.scale(oval, 1, 1); g.rotateX(-s * Math.atan(e)); g.translate(m.x, m.y, m.z); return g; };
           t.add(M.messing(), lage(new THREE.TorusGeometry(r, 0.018, 8, 24)));
           const g = new THREE.CylinderGeometry(r, r, 0.012, 24); g.rotateX(Math.PI / 2); t.add(M.glas(), lage(g));
         }

@@ -91,12 +91,16 @@ export const BOATS: BoatPreset[] = [
     name: 'Nordisches Folkeboot',
     year: '1942',
     designer: 'Tord Sundén / Jac Iversen',
-    source: 'Richtwerte',
+    source: 'Richtwerte; Aussehen nach Fotos (Wikimedia Commons)',
     note: 'Klinkergebaut, 3/4-Rigg, Langkiel, geneigter Spiegel mit angehängtem Ruder.',
     hull: {
       loa: 7.64, lwl: 5.9, beam: 2.2, bwl: 1.85, draft: 1.2, displacement: 1930, ballast: 1000,
       freeboard: 0.75, keel: 'langkiel', stern: 'spiegel', clrFromBow: 0.55, hullColor: '#e8dcc4',
-      optik: { rumpf: 'klinker', deck: 'teak', aufbau: 'mahagoni', leisten: 'mahagoni', fenster: 'einzeln', reling: false, spiegel: 'mahagoni', heckruder: true, wasserpass: '#f2efe4', unterwasser: '#7a2418' },
+      // Rumpfton, Kajüte, Fenster und Plicht nach Fotos von Holzbooten bei Wikimedia Commons abgegriffen (Januar 2027)
+      optik: { form: { steven: 1.15, stevenform: 1.4, schaerfe: 0.85 },
+        rumpf: 'klinker', holzton: '#b4621c', deck: 'teak', aufbau: 'mahagoni', leisten: 'mahagoni', fenster: 'bullaugen', reling: false, spiegel: 'mahagoni', heckruder: true, scheuerleiste: 0, wasserpass: '#f2efe4', unterwasser: '#7a2418', persenning: '#e6dfcc',
+        kajuete: { von: 0.315, hoehe: 0.74, rund: true, fenster: [[0.392, 0.2], [0.475, 0.2], [0.557, 0.2]] }, plicht: [0.63, 0.865],
+      },
       sectionFullness: 1.8,
     },
     rig: {
