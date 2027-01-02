@@ -20,6 +20,12 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2027-01-02', app: 'Hafenkino', titel: 'Mit dem Schärenkreuzer in die Schären', vorn: true,
+    text: 'Neues Revier Bohuslän: Käringön, Gullholmen und der Naturhafen Roparen zwischen Granitfelsen. Dort macht man mit dem Bug am Fels fest, mit Heckanker und Schärenhaken. Neu dabei ist die Swede 55, ein 16 m langer Schärenkreuzer von Knud Reimers.',
+    bild: { name: 'bohuslaen', alt: 'Ein schlanker weißer Schärenkreuzer liegt mit dem Bug am Granitfels, ein Crewmitglied steht mit der Vorleine auf dem Fels, dahinter Büsche und Schären im Abendlicht' },
+    link: { href: '/hafenkino/?boot=swede55&hafen=roparen', text: 'Mit der Swede 55 nach Roparen' },
+  },
+  {
     datum: '2027-01-02', app: 'Hafenkino', titel: 'Enno zeigt, wohin du tippen musst',
     text: 'In den Übungen leuchtet die Leine oder der Knopf, den du als Nächstes brauchst. Geht etwas schief, machst du ab dem letzten Schritt weiter, statt von vorn zu beginnen. Auf der Startseite wählst du dein Boot jetzt direkt in der Reihe „Dein Boot“.',
   },
