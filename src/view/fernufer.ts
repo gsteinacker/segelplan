@@ -57,7 +57,7 @@ export function baueFernufer(f: Fernufer, karst = false, seehafen?: Seehafen): T
     let i = nr.get(k); if (i !== undefined) return i;
     i = pos.length / 3; nr.set(k, i);
     const [x, y] = ort(k), a = art(k), t = zufall(x, y);
-    pos.push(x, hoehe(k), -y);
+    pos.push(x, glatt(k), -y);
     if (a < 2) c.set(karst ? '#cfc8b6' : '#c9bd98'); // Strand, an der Adria heller Kalk
     else if (karst) { const q = zufall(Math.floor(x / 140), Math.floor(y / 140)); if (a === 3) c.setHSL(0.25, 0.32, 0.14 + t * 0.04); else if (q > 0.82) c.setHSL(0.12, 0.12, 0.42 + t * 0.08); else c.setHSL(0.2, 0.24, 0.24 + q * 0.08 + t * 0.03); }
     else if (seehafen && imSeehafen(seehafen, x, y)) c.setHSL(0.12, 0.03, 0.42 + t * 0.06);
@@ -71,15 +71,51 @@ export function baueFernufer(f: Fernufer, karst = false, seehafen?: Seehafen): T
     farbe.push(c.r, c.g, c.b);
     return i;
   };
+  // Am Ufer die Höhen über die Nachbarfelder gemittelt und die Felder feiner geteilt: Sonst schneidet das Wasser die schrägen Dreiecke
+  // als Sägezahn im Takt des Rasters (30 m), und die Spitzen stehen aus dem Strand hervor
+  const glatt = (k: number) => {
+    let s = 0, m = 0, wasser = false, land = false;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      const i = (k % n) + di, j = Math.floor(k / n) + dj, q = j * n + i; if (i < 0 || j < 0 || i >= n || j >= n || !art(q)) continue;
+      s += hoehe(q); m++; if (art(q) === 1) wasser = true; else land = true;
+    }
+    return wasser && land ? s / m : hoehe(k);
+  };
   for (let j = 0; j + 1 < n; j++) for (let i = 0; i + 1 < n; i++) {
     const k = j * n + i, e = [k, k + 1, k + n + 1, k + n]; if (e.some((q) => !art(q)) || !e.some((q) => art(q) > 1)) continue;
     const [a, b, d, g] = e.map(punkt);
+    if (e.some((q) => art(q) === 1)) {
+      // Uferfeld: TEIL × TEIL kleine Felder, Höhe und Farbe bilinear, damit die Wasserlinie gekrümmt statt gezackt verläuft
+      const TEIL = 4, ecke = [a, b, d, g], n0 = pos.length / 3;
+      for (let v = 0; v <= TEIL; v++) for (let u = 0; u <= TEIL; u++) {
+        const p = u / TEIL, q = v / TEIL, w = [(1 - p) * (1 - q), p * (1 - q), p * q, (1 - p) * q];
+        for (let c3 = 0; c3 < 3; c3++) { pos.push(ecke.reduce((s, ix, z) => s + pos[ix * 3 + c3] * w[z], 0)); farbe.push(ecke.reduce((s, ix, z) => s + farbe[ix * 3 + c3] * w[z], 0)); }
+      }
+      for (let v = 0; v < TEIL; v++) for (let u = 0; u < TEIL; u++) { const o = n0 + v * (TEIL + 1) + u; idx.push(o, o + 1, o + TEIL + 2, o, o + TEIL + 2, o + TEIL + 1); }
+      continue;
+    }
     // Diagonale entlang der flacheren Richtung, sonst zackt der Kamm
     if (Math.abs(hoehe(e[0]) - hoehe(e[2])) <= Math.abs(hoehe(e[1]) - hoehe(e[3]))) idx.push(a, b, d, a, d, g); else idx.push(a, b, g, b, d, g);
   }
   if (!idx.length) return gruppe;
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(farbe, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-  const boden = new THREE.MeshLambertMaterial({ vertexColors: true }); fern(boden, nebel);
+  const boden = new THREE.MeshLambertMaterial({ vertexColors: true });
+  // Adria: Kalkfels zwischen der Macchia wie im Gelände des Hafens (mauerwerk.ts), sonst endet dessen Körnung am Rand des Ausschnitts an einer Kante
+  if (karst) boden.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vFlaeche;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlaeche = (modelMatrix * vec4(position, 1.0)).xz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec2 vFlaeche;
+      float hFern(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float rFern(vec2 p) { vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f); return mix(mix(hFern(i), hFern(i + vec2(1, 0)), u.x), mix(hFern(i + vec2(0, 1)), hFern(i + vec2(1, 1)), u.x), u.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      // Körnung nur, wo ein Bildpunkt sie noch auflöst; weiter weg der Mittelwert, sonst flimmert der Hang bei jeder Bewegung
+      float mproPx = length(fwidth(vFlaeche)), weg1 = smoothstep(0.2, 0.5, mproPx * 0.11), weg2 = smoothstep(0.2, 0.5, mproPx * 0.27), weg3 = smoothstep(0.2, 0.5, mproPx * 0.9);
+      float flFern = mix(rFern(vFlaeche * 0.11), 0.5, weg1), kalkFern = smoothstep(0.45, 0.9, rFern(vFlaeche * 0.27 + 9.0) * 0.8 + mix(rFern(vFlaeche * 0.9), 0.5, weg3) * 0.25);
+      kalkFern = mix(kalkFern, 0.2, weg2);
+      diffuseColor.rgb = mix(diffuseColor.rgb * (0.8 + 0.4 * flFern), vec3(0.60, 0.57, 0.50), kalkFern * 0.55);`);
+  };
+  fern(boden, nebel);
   gruppe.add(new THREE.Mesh(geo, boden));
 
   // Die Wasserfläche des Spiels endet nach einigen hundert Metern; dahinter liegt ein glatter Ring in der Farbe, die flach gesehenes Wasser hat (Himmel mit etwas Blau, geschätzt)
