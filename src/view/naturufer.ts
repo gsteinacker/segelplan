@@ -80,7 +80,7 @@ export function buildNaturufer(h: Harbor, u: UferHilfen): THREE.Group {
         pos.push(x + nx * breit * d, z, -(y + ny * breit * d));
         // oben Strandgras, dann heller Sand, zum Wasser hin nass und dunkel; kiesige Stellen grauer
         // Schären: Granitplatte mit den Bändern der Felsküste, oben grau, darunter orange Flechten, schwarzes Band, nass (wie felsBild.ts)
-        const f = (h.granit ? [[0.5, 0.44, 0.41], [0.52, 0.44, 0.37], [0.24, 0.22, 0.2], [0.15, 0.14, 0.13], [0.1, 0.11, 0.1]] : [[0.36, 0.36, 0.17], [0.7, 0.63, 0.47], [0.58, 0.51, 0.38], h.tide ? [0.4, 0.36, 0.28] : [0.27, 0.27, 0.21], [0.2, 0.19, 0.16]])[j], g = 1 - (h.granit ? 0.04 : 0.3) * kies;
+        const f = (h.granit ? [[0.5, 0.44, 0.41], [0.46, 0.4, 0.37], [0.24, 0.22, 0.2], [0.15, 0.14, 0.13], [0.1, 0.11, 0.1]] : [[0.36, 0.36, 0.17], [0.7, 0.63, 0.47], [0.58, 0.51, 0.38], h.tide ? [0.4, 0.36, 0.28] : [0.27, 0.27, 0.21], [0.2, 0.19, 0.16]])[j], g = 1 - (h.granit ? 0.04 : 0.3) * kies;
         col.push(f[0] * g, f[1] * g, f[2] * (g + 0.06 * kies));
       });
       if (vorher >= 0) naht(vorher, n0);
