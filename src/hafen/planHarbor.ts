@@ -556,6 +556,10 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
       }
     }
   }
+  for (const [i, g] of (cfg.gastboote ?? []).entries()) {
+    const b = findBoat(g.boot, HARBOR_BOATS);
+    if (b && b.id !== own.id) neighbors.push({ boat: b, x: g.x, y: g.y, psi: (g.psiDeg * Math.PI) / 180, ...taufe(1900 + i) });
+  }
   for (const [i, [x, y]] of (cfg.anker?.lieger ?? []).entries()) {
     const nb = fleet[Math.floor(hash(i, 41) * fleet.length)];
     neighbors.push({ boat: nb, x, y, psi: 0, anker: { x, y, kette: 18 + 10 * hash(i, 42) }, ...taufe(700 + i) });

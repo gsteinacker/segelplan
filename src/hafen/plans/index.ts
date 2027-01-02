@@ -49,6 +49,8 @@ export interface PlanConfig {
   schalter?: SchalterId;
   /** Schären: Granit statt Gras, Felsplatten am Ufer */
   granit?: true;
+  /** Gastboote an festen Plätzen (längsseits), etwa ein Boot, das zum Revier gehört; fehlt das Boot (Schalter aus), bleibt der Platz leer */
+  gastboote?: { boot: string; x: number; y: number; psiDeg: number }[];
   /** Stelle zum Festmachen mit dem Bug am Fels: Punkt an der Felskante und Kurs auf den Fels zu (Grad, mathematisch); gibt die Aufgabe „fels“ */
   felsplatz?: { x: number; y: number; psiDeg: number };
   /** Umrisse, Stege, Tiefen: erst nach `ladePlan` da, vorher wirft der Zugriff einen Fehler (ADR 0030) */
@@ -1089,6 +1091,8 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     start: { x: -60, y: 640, psiDeg: -90 },
     box: [-60, 440], boxText: 'an den Stegen im Gästehafen',
     quay: [10, 470], quayText: 'am Steg vor den Bootshäusern',
+    // die Swede 55 längsseits an der Nordseite des südlichen Stegs: In die Boxen passt sie mit 16 m nicht
+    gastboote: [{ boot: 'swede55', x: 3, y: 424.7, psiDeg: 180 }],
     // Felsstellen aus dem Import (scripts/felsstellen.ts); die früher von Hand gesetzte östlich des Gästehafens war im Bild ein Kai mit Mauer
     hinweis: 'Die Tiefen sind Richtwerte (im Gästehafen rund 4 m): Die schwedische Seevermessung gibt ihre Daten nicht frei. Zwischen den Schären liegen Steine knapp unter Wasser.',
   },
