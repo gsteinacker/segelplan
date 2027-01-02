@@ -354,6 +354,8 @@ function landZ(x: number, y: number) {
     // Stege zuerst (liegen über dem Wasser, oft neben dem Land)
     const a = harbor.areas.find((ar) => ar.kind === 'steg' && pointIn(ar.pts, x, y)) ?? harbor.areas.find((ar) => pointIn(ar.pts, x, y));
     // auf dem Nachbarboot (Päckchen): Deckshöhe
+    // Schären: Fels und Uferband wie gezeichnet
+    if (a?.kind === 'land' && harborView.boden) return harborView.boden(x, y) + 0.03 - festTiefer;
     const wirt = a ? undefined : harbor.neighbors.find((n) => Math.hypot(x - n.x, y - n.y) < n.boat.hull.loa / 2);
     if (wirt) return wirt.boat.hull.freeboard + 0.05;
     return (a?.top ?? 1.3) + 0.06 - (a?.kind === 'steg' ? 0 : festTiefer);
@@ -1021,6 +1023,7 @@ function bildHoehe(pt: ShorePoint): number {
   return amFesten(pt) ? pt.z - festTiefer : pt.z + schwimmHoehe(pt.x, pt.y);
 }
 mooringView.bildHoehe = bildHoehe;
+mooringView.bodenUnter = (x, y) => (harborView.boden && harbor.areas.some((a) => a.kind === 'land' && pointIn(a.pts, x, y)) ? landZ(x, y) : null);
 /** Schleusenkammer des Hafens (ADR 0033) und ihre Tore im Bild */
 let schleuse: Schleuse | null = null, tore: Schleusentore | null = null;
 /** Klappbrücken des Hafens mit ihrem Bild */

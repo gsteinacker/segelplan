@@ -96,6 +96,8 @@ export class MooringView {
 
   /** Höhe eines Festpunkts im Bild (Tide, Schleuse): Festes sinkt mit dem Wasser unter dem Boot, Schwimmendes liegt auf seinem Wasser */
   bildHoehe: (pt: ShorePoint) => number = (pt) => pt.z;
+  /** Boden an Land (m) unter einer Stelle, null über Wasser: Leinen laufen darüber, nicht durch den Fels */
+  bodenUnter: ((x: number, y: number) => number | null) | null = null;
   private haken: THREE.Group[] = [];
   update(m: Mooring, boat: BoatPreset, s: ManeuverState, landZ: (x: number, y: number) => number, sitzen = false) {
     const gesetzt = m.hakenImFels();
@@ -138,6 +140,7 @@ export class MooringView {
           const t = i / SEG;
           const w = new THREE.Vector3().lerpVectors(u, v, t);
           w.y = Math.max(l.anchor.z < 0 ? l.anchor.z : 0.02, w.y - 4 * sag * t * (1 - t));
+          const unten = this.bodenUnter?.(w.x, -w.z); if (unten != null) w.y = Math.max(w.y, unten + 0.04);
           pts.push(w);
         }
       }

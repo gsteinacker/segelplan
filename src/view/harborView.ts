@@ -30,6 +30,7 @@ import { buildSchiffe } from './schiffe';
 import { dorfWalm, haeuserAusUmriss, haeuserGemessen } from './haeuser';
 import { SEE } from './brandung';
 import { buildSchaere } from './felsBild';
+import { AM_WASSER } from './uferband';
 import { schilfFuerStufe } from './naturufer';
 import type { Qualitaet } from './quality';
 import { buildPromenade } from './promenade';
@@ -139,6 +140,8 @@ function steh(g: THREE.Object3D) { g.traverse((o) => { if (o !== g) { o.updateMa
 export const TIEFENFARBE = new THREE.Color(1, 1, 1);
 
 export class HarborView {
+  /** Schären: Höhe des Bodens an Land wie gezeichnet (landschaft.ts), sonst null */
+  boden: ((x: number, y: number) => number) | null = null;
   group = new THREE.Group();
   private zone: THREE.Group | null = null;
   private raeder: THREE.Group | null = null;
@@ -181,7 +184,7 @@ export class HarborView {
     if (this.mast && geschafft.length) { this.group.add(this.wimpel = baueWimpel(geschafft)); this.wimpel.position.set(this.versatz[0], -this.tiefer, -this.versatz[1]); }
   }
   build(h: Harbor) {
-    this.hafen = h;
+    this.hafen = h; this.boden = null;
     this.feld?.leeren(disposeGroup); this.feld = null; this.kuehe = null;
     disposeGroup(this.group);
     this.group.clear();
@@ -438,6 +441,8 @@ export class HarborView {
     const ls = buildLandschaft(h);
     const land = landMaterial(h.kueste ? '#c9c1ad' : '#a29d92', /* an der Adria heller Kalkstein, nach Fotos aus Trogir */ ls.maske, ls.rechteck, h.kueste !== undefined || h.haeuser?.land === 'hr', ls.felder?.textur, !!h.granit);
     if (ls.huegel) ls.huegel.material = land;
+    this.boden = ls.boden;
+    ls.uferband?.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = land; });
     this.group.add(ls.group);
     if (h.promenade) this.group.add(buildPromenade(h));
     if (h.gastro) this.group.add(buildGastro(h));
@@ -464,7 +469,8 @@ export class HarborView {
         const fest = festes.filter((q) => q !== a).map((q) => q.pts);
         this.group.add(a.prahm ? buildPrahm(a.pts, a.top) : h.molen === 'holz' || a.holz ? buildHolzmole(a.pts, a.top, fest) : buildSteinmole(a.pts, a.top, fest));
       }
-      else groups[a.kind].push(extrude(a.pts, a.kind === 'steg' ? a.top - 0.25 : -3, a.top));
+      // Schären: Die Landfläche liegt unter Gelände und Uferband knapp über dem Wasser, die Kante zeichnet das Uferband
+      else groups[a.kind].push(extrude(a.pts, a.kind === 'steg' ? a.top - 0.25 : -3, h.granit && a.kind === 'land' ? AM_WASSER - 0.05 : a.top));
     }
     for (const [k, gs] of Object.entries(groups)) {
       if (!gs.length) continue;

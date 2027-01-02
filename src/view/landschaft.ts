@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { beweidet, hoeheAt, type Harbor } from '../hafen/harbor';
 import { BESTELLT, bestelle, type Felder } from './felder';
 import { buildNaturufer } from './naturufer';
+import { bandHoehe, BOESCHUNG, buildUferband } from './uferband';
 import { buildKleinteile, rettung } from './kleinteile';
 
 // Landschaft im Hafenkino: Wo Pflaster, Sand und Gras liegen, wo flache Hügel und Bäume stehen. Alles erfunden
@@ -57,6 +58,10 @@ export interface Landschaft {
   group: THREE.Group;
   /** Hügel; bekommt das Material der Landflächen */
   huegel: THREE.Mesh | null;
+  /** Schären: Felsband am Ufer, bekommt das Material des Lands */
+  uferband: THREE.Group | null;
+  /** Schären: Höhe des Bodens an Land (m), wie gezeichnet; für Crew, Haken und Leinen */
+  boden: ((x: number, y: number) => number) | null;
 }
 
 export function buildLandschaft(h: Harbor): Landschaft {
@@ -198,9 +203,11 @@ export function buildLandschaft(h: Harbor): Landschaft {
   // Gleichmäßiges Gelände in größeren Feldern (bis 32 m): Wo kein Punkt um mehr als 4 cm abweicht, sieht man keinen Unterschied, spart aber die meisten
   // Dreiecke. Feine Spalten am Rand großer Felder fallen nicht auf, darunter liegt die Landfläche in derselben Farbe
   const erledigt = new Uint8Array(mx * my);
+  // Schären: Das Gelände deckt alles Land bis auf das Uferband (uferband.ts), auch ebene Flächen; die Landfläche darunter liegt nur knapp über dem Wasser
+  const granit = !!h.granit, drin = (i: number, j: number) => { const k = Math.min(ny - 1, j * s) * nx + Math.min(nx - 1, i * s); return !!land[k] && dWasser[k] >= BOESCHUNG + 1.5; };
   const eben = (i: number, j: number, q: number) => {
     const a = hoehe(i, j), bb = hoehe(i + q, j), cc = hoehe(i + q, j + q), d = hoehe(i, j + q);
-    if (Math.min(a, bb, cc, d) < 0.1) return false;
+    if (granit ? ![[i, j], [i + q, j], [i + q, j + q], [i, j + q]].every(([u, v]) => drin(u, v)) : Math.min(a, bb, cc, d) < 0.1) return false;
     for (let v = 0; v <= q; v++) for (let u = 0; u <= q; u++) {
       if (u < q && v < q && erledigt[(j + v) * mx + i + u]) return false;
       const x = u / q, y = v / q, soll = x > y ? a + (bb - a) * x + (cc - bb) * y : a + (cc - d) * x + (d - a) * y;
@@ -213,9 +220,19 @@ export function buildLandschaft(h: Harbor): Landschaft {
     const a = ecke(i, j), cc = ecke(i + q, j + q); idx.push(a, ecke(i + q, j), cc, a, cc, ecke(i, j + q));
   }
   for (let j = 0; j < my; j++) for (let i = 0; i < mx; i++) {
-    if (erledigt[j * mx + i] || Math.max(hoehe(i, j), hoehe(i + 1, j), hoehe(i, j + 1), hoehe(i + 1, j + 1)) < 0.06) continue;
+    if (erledigt[j * mx + i] || (granit ? !(drin(i, j) && drin(i + 1, j) && drin(i, j + 1) && drin(i + 1, j + 1)) : Math.max(hoehe(i, j), hoehe(i + 1, j), hoehe(i, j + 1), hoehe(i + 1, j + 1)) < 0.06)) continue;
     const a = ecke(i, j), bb = ecke(i + 1, j), cc = ecke(i + 1, j + 1), d = ecke(i, j + 1);
     idx.push(a, bb, cc, a, cc, d);
+  }
+  // Uferband der Schären: Gelände bilinear zwischen den Zellmitten, Abstand zum Wasser und Hafen aus den Rastern
+  let uferband: THREE.Group | null = null, boden: ((x: number, y: number) => number) | null = null;
+  if (granit) {
+    const bil = (f: Float32Array, x: number, y: number) => { const u = (x - b.x0) / zelle - 0.5, v = (y - b.y0) / zelle - 0.5, i = Math.max(0, Math.min(nx - 2, Math.floor(u))), j = Math.max(0, Math.min(ny - 2, Math.floor(v))), fu = Math.max(0, Math.min(1, u - i)), fv = Math.max(0, Math.min(1, v - j)), k = j * nx + i;
+      return (f[k] * (1 - fu) + f[k + 1] * fu) * (1 - fv) + (f[k + nx] * (1 - fu) + f[k + nx + 1] * fu) * fv; };
+    const gel = (x: number, y: number) => LAND_TOP + Math.max(0, bil(huegel, x, y)), kai = (x: number, y: number) => 1 - glatt(4, 10, Math.min(bil(dHafen, x, y), bil(dHaus, x, y) + 2));
+    uferband = buildUferband(h.areas.filter((a) => a.kind === 'land').map((a) => a.pts), gel, (x, y) => bil(dWasser, x, y), kai, new THREE.MeshStandardMaterial());
+    group.add(uferband);
+    boden = (x, y) => { const d = bil(dWasser, x, y); return d < BOESCHUNG ? bandHoehe(d, gel(x, y), kai(x, y)) : gel(x, y); };
   }
   let huegelMesh: THREE.Mesh | null = null;
   if (idx.length) {
@@ -434,5 +451,5 @@ export function buildLandschaft(h: Harbor): Landschaft {
     const glatte = ketten.filter((q) => q.length > 2).map((q) => q.map((p, i) => { let ux = 0, uy = 0; for (let j = Math.max(0, i - 2); j <= Math.min(q.length - 1, i + 2); j++) { ux += q[j].nx; uy += q[j].ny; } const l = Math.hypot(ux, uy) || 1; return { ...p, nx: ux / l, ny: uy / l }; }));
     if (glatte.length) group.add(baueFelsband(glatte, !!h.uferbaenke));
   }
-  return { maske, felder, rechteck, group, huegel: huegelMesh };
+  return { maske, felder, rechteck, group, huegel: huegelMesh, uferband, boden };
 }
