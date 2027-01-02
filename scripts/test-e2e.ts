@@ -2807,6 +2807,22 @@ const TESTS: Record<string, () => Promise<void>> = {
       await auf(); await klick('[data-revier=suedsee]'); await page.waitForSelector('.sb-grosskarte .rk-punkt');
       await page.goBack(); await sleep(300);
       ok(await page.evaluate(() => document.querySelector<HTMLElement>('#startbild')?.dataset.seite === 'start' && !document.querySelector<HTMLElement>('#startbild')!.hidden), `${wo}: Zurück-Taste führt vom Revier in den Überblick`);
+      // … und schließt auf dem Handy das Blatt „Neu im Hafenkino“, statt die Seite zu verlassen
+      { const vp = page.viewport()!; await page.setViewport({ width: 400, height: 800 }); await sleep(400);
+        await klick('#startbild .sb-neukachel'); await page.goBack(); await sleep(300);
+        ok(await page.evaluate(() => location.pathname.startsWith('/hafenkino') && document.querySelector<HTMLElement>('.sb-sheet')!.hidden && document.querySelector<HTMLElement>('#startbild')?.dataset.seite === 'start'), `${wo}: Zurück-Taste schließt das Blatt „Neu“`);
+        await page.setViewport(vp); await sleep(300); }
+      // Schalter „hafenzurueck“: aus dem Hafen zurück in die Auswahl, aus der man losgefahren ist
+      for (const schalter of [false, true]) {
+        await page.evaluate((s) => localStorage.setItem('schalter.probe', JSON.stringify({ hafenzurueck: s })), schalter);
+        await auf(); await klick('[data-revier=suedsee]'); await page.waitForSelector('.sb-raster [data-hafen=birkholm]'); await klick('.sb-raster [data-hafen=birkholm]');
+        await page.waitForFunction(() => document.querySelector<HTMLElement>('#startbild')!.hidden, { timeout: 60000 }); await sleep(500);
+        await page.goBack(); await sleep(500);
+        const da = await page.evaluate(() => `${location.pathname} ${document.querySelector<HTMLElement>('#startbild')?.hidden ? 'zu' : document.querySelector<HTMLElement>('#startbild')?.dataset.seite}`);
+        ok(schalter ? da === '/hafenkino/ revier' : !da.startsWith('/hafenkino/ revier'), `${wo}: hafenzurueck ${schalter ? 'an' : 'aus'}: Zurück aus dem Hafen (${da})`);
+        if (!da.startsWith('/hafenkino')) await page.goForward();
+      }
+      await page.evaluate(() => localStorage.removeItem('schalter.probe'));
       // Aufgabe beenden: an Ort und Stelle frei weiter. Übung beenden: zurück in den gewählten Hafen, an den Ort von vorhin
       await auf('hafen=bagenkop&'); await klick('[data-fenster=aufgabe]'); await klick('#startbild [data-thema=laengsseits]'); await klick('#startbild [data-aufgabe=laengsseits]'); await page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 20000 }); await sleep(900); await page.keyboard.press('Enter');
       const ort = () => page.evaluate(() => { const H = (window as any).__hafen; return { hafen: H.st.harbor, aufgabe: H.st.task, x: H.sim.x, y: H.sim.y }; }), fern = (p: { x: number; y: number }, q: { x: number; y: number }) => Math.hypot(p.x - q.x, p.y - q.y);

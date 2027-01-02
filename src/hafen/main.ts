@@ -3193,7 +3193,7 @@ stage.onFrame.push((t, dt) => {
 
 // ── Startbildschirm ───────────────────────────────────────────────────
 // Wer mit einem Link zu Hafen, Aufgabe oder Stelle kommt, landet gleich dort
-startbild = baueStartbild({ leiste, stelle: stelleZeile, ueberblick: !['hafen', 'aufgabe', 'stelle'].some((k) => params.has(k)), nachDemWechsel: () => { if (einstellen) focusView(); }, adresse: schreibeAdresse, blende });
+startbild = baueStartbild({ leiste, stelle: stelleZeile, ueberblick: !['hafen', 'aufgabe', 'stelle'].some((k) => params.has(k)), nachDemWechsel: () => { if (einstellen) focusView(); }, adresse: schreibeAdresse, zumUeberblick: () => oeffneLeiste(), blende });
 // auch wenn ein Törn oder „Weiter in …“ die Nacht mitbringt
 zeitWechsel = (z) => { if (!blenden) void blende(z, () => {}, false); };
 document.getElementById('app')!.append(startbild.dock, startbild.root);

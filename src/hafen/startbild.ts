@@ -40,7 +40,7 @@ export interface Startbild {
   /** Klick aufs Logo im Spiel: zurück in den Überblick, „Zum Hafen ›“ führt wieder hinein */
   ueberblick: () => void;
 }
-interface Opt { leiste: ReturnType<typeof startleiste>; stelle: HTMLElement; ueberblick: boolean; nachDemWechsel: () => void; /** Adresszeile nach dem Zurückgehen im Verlauf wieder auf den jetzigen Stand bringen */ adresse: () => void; blende: (z: Zeit, stelleUm: () => void) => Promise<void> }
+interface Opt { leiste: ReturnType<typeof startleiste>; stelle: HTMLElement; ueberblick: boolean; nachDemWechsel: () => void; /** Adresszeile nach dem Zurückgehen im Verlauf wieder auf den jetzigen Stand bringen */ adresse: () => void; /** Leiste öffnen, bevor der Überblick über das laufende Spiel kommt (wie beim Logo) */ zumUeberblick: () => void; blende: (z: Zeit, stelleUm: () => void) => Promise<void> }
 
 
 const ZEICHEN = {
@@ -140,6 +140,7 @@ export function startbild(o: Opt): Startbild {
   /** Wahl übernehmen und in den Hafen; mit `los` gleich ablegen, sobald er geladen ist. Eine Übung beginnt immer gleich: Enno sagt sie an, und das Boot wartet */
   function fahre(teil: Partial<Wahl>, los = teil.modus === 'lektion' || teil.modus === 'aufgabe') {
     startet = los; warHafen = true;
+    ausWeg = offen && schalterAn('hafenzurueck') ? [...weg] : null;
     schliesse(); fenster(null);
     L.aendere(teil);
     if (los) pruefeStart();
@@ -227,7 +228,7 @@ export function startbild(o: Opt): Startbild {
         el('span', {}, el('small', { class: 'sb-datum' }, datum(n.datum)), el('b', {}, n.titel), el('span', { class: 'sb-auszug' }, n.text)))))),
       el('a', { class: 'sb-alle', href: LINKS.neuesAusHafen }, 'Alle Neuigkeiten in der Segelschule ›'));
     root.append(schleier, sheet);
-    sheet.hidden = false; schleier.hidden = false;
+    sheet.hidden = false; schleier.hidden = false; bewache();
     zu.focus({ preventScroll: true });
   }
   function schulLeiste(): HTMLElement {
@@ -462,24 +463,28 @@ export function startbild(o: Opt): Startbild {
   const stand: number[] = [];
   /** Zurück-Taste des Browsers und Wischgeste: ein eigener Eintrag im Verlauf, solange es hier eine Ebene zurückgeht. Sonst verließe sie die Seite */
   let wache = false;
-  const tiefer = () => (offen ? weg.length > 1 || warHafen : !!fensterArt);
+  /** Schalter „hafenzurueck“: Seiten des Überblicks, aus denen man in den Hafen gefahren ist; Zurück führt wieder dorthin, danach aus der App */
+  let ausWeg: Seite[] | null = null, zurueckGekehrt = false;
+  const blattOffen = () => sheet.isConnected && !sheet.hidden;
+  const tiefer = () => (offen ? blattOffen() || weg.length > 1 || (warHafen && !zurueckGekehrt) : !!fensterArt || !!ausWeg);
   function bewache() { if (!wache && tiefer()) { wache = true; history.pushState(null, ''); } }
   addEventListener('popstate', () => {
     if (!wache) return;
     wache = false;
     // Ebene schon über den Knopf verlassen: Der Eintrag ist übrig, also gleich weiter zurück
     if (!tiefer()) { history.back(); return; }
-    zurueck(); o.adresse(); bewache();
+    if (!offen && !fensterArt && ausWeg) { const w = ausWeg; o.zumUeberblick(); oeffne(w); zurueckGekehrt = true; } else zurueck();
+    o.adresse(); bewache();
   });
   function gehe(s: Seite) { stand[weg.length - 1] = root.scrollTop; weg.push(s); bewache(); zeichneSeite(); root.scrollTop = 0; titel.focus({ preventScroll: true }); }
   /** aus dem Hafen nur die gewünschte Seite: „Zurück“ führt dann wieder in den Hafen, nicht in den Überblick */
-  function oeffne(neu: Seite[]) { weg = neu; offen = true; bewache(); root.hidden = false; document.body.classList.add('startbild-offen'); zeichneSeite(); root.scrollTop = 0; titel.focus({ preventScroll: true }); }
-  function schliesse() { offen = false; root.hidden = true; document.body.classList.remove('startbild-offen'); inhalt.replaceChildren(); kartenWache?.disconnect(); o.nachDemWechsel(); }
+  function oeffne(neu: Seite[]) { weg = neu; ausWeg = null; zurueckGekehrt = false; offen = true; bewache(); root.hidden = false; document.body.classList.add('startbild-offen'); zeichneSeite(); root.scrollTop = 0; titel.focus({ preventScroll: true }); }
+  function schliesse() { offen = false; zurueckGekehrt = false; root.hidden = true; document.body.classList.remove('startbild-offen'); inhalt.replaceChildren(); kartenWache?.disconnect(); o.nachDemWechsel(); }
   function zurueck(): boolean {
     if (sheet.isConnected && !sheet.hidden) { sheetZu(); return true; }
     if (!offen) { const war = !!fensterArt; fenster(null); return war; }
     if (weg.length > 1) { weg.pop(); zeichneSeite(); root.scrollTop = stand[weg.length - 1] ?? 0; titel.focus({ preventScroll: true }); return true; }
-    if (!warHafen) return true;
+    if (!warHafen || zurueckGekehrt) return true;
     schliesse(); return true;
   }
 
