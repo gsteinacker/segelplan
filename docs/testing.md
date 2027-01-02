@@ -23,6 +23,8 @@ npm run test:browser        # andere Browser (einmalig: npx playwright install);
 
 Nur lokal (nicht in der CI, `NUR_LOKAL` in `scripts/testplan.ts`; nachts laufen sie auf Macs von GitHub, `.github/workflows/alles-nacht.yml`): `toern…` (Referenzläufe, je Prozessor in der
 letzten Stelle verschieden), `hafenStart`, `hafenLeinen`, `hafenDecksplan`, `hafenBoote`, `hafenStufen`, `hafenHaeuser`, `hafenLaden`, `hafenKuehe`, `hafenVerkehr`, `hafenVorhaben`, `hafenSteuerstand`, `hafenBootsfeld`, `hafenSchwell`, `hafenSeegang`, `hafenEinfahrtLektion`, `hafenFreieWellen`, `hafenAbend`, `hafenNacht`, `hafenLampe`, `hafenNachtLektion`, `hafenPlan`, `hafenRueckblick`, `hafenTide`, `hafenSchleuse`, `hafenKlappbruecke`, `hafenAufhaengen`, `hafenPula`, `hafenGross` und `segelplanAufgaben` (3D-Bild; ohne Grafikkarte zu langsam).
+Ein Lauf je Rechner: `pruefen` (auch im Git-Hook und in `ausliefern`) nimmt eine Sperre im temporären Verzeichnis (`segelplan-pruefen.lock`); ein zweiter Lauf aus einer anderen Session wartet und sagt, auf wen. Die Sperre eines beendeten Prozesses wird übernommen.
+
 Ein neuer Browser-Test gehört in eine Gruppe in `scripts/testplan.ts`, sonst bricht `npm run pruefen` ab. Misst er Zeit oder Bilder je Sekunde, auch nach `E2E_ALLEIN`: Dann läuft er ohne Nachbarn.
 Wer nebenher scheitert, wird allein wiederholt; „Nur nebenher gescheitert“ am Ende des Laufs ist ein Hinweis, kein Fehler.
 `git push --no-verify` überspringt die Prüfung – nur im Notfall.

@@ -13,7 +13,9 @@
 // noch einmal.
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { pruefeNeues } from './neues-pruefen';
 import { bericht, notiere, ohneGruenes, stand } from './testlauf';
 import { alles, altAus, ohneGruppe, plane, type Plan } from './testplan';
@@ -45,7 +47,29 @@ function geaendert(): string[] | null {
   return [...new Set([...git('diff', '--name-only', basis).split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')].filter(Boolean))];
 }
 
+/** Nur ein Lauf je Rechner: Mehrere Sessions nebeneinander legten sonst mit je 8 Node-Prozessen und 4 Chrome den Rechner lahm.
+ *  Ein Verzeichnis als Sperre (mkdir ist atomar); gehört es einem Prozess, den es nicht mehr gibt, wird es übernommen */
+const SPERRE = join(tmpdir(), 'segelplan-pruefen.lock');
+let gesperrt = false;
+function warteAufSperre() {
+  if (gesperrt) return;
+  let gemeldet = false;
+  for (;;) {
+    try { mkdirSync(SPERRE); writeFileSync(join(SPERRE, 'pid'), `${process.pid}\n${process.cwd()}\n${new Date().toISOString()}`); break; } catch { /* belegt */ }
+    let pid = 0, wer = '';
+    try { [pid, wer] = ((z) => [Number(z[0]), `${z[1] ?? ''}, seit ${z[2]?.slice(11, 16) ?? '?'}`])(readFileSync(join(SPERRE, 'pid'), 'utf8').split('\n')); } catch { /* wird gerade geschrieben */ }
+    const lebt = (() => { if (!pid) return true; try { process.kill(pid, 0); return true; } catch (e) { return (e as NodeJS.ErrnoException).code === 'EPERM'; } })();
+    if (!lebt) { rmSync(SPERRE, { recursive: true, force: true }); continue; }
+    if (!gemeldet) { console.log(`Warte: Es prüft schon ein anderer Lauf (Prozess ${pid}, ${wer}) …`); gemeldet = true; }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 3000);
+  }
+  gesperrt = true;
+  process.on('exit', () => { try { if (readFileSync(join(SPERRE, 'pid'), 'utf8').startsWith(`${process.pid}\n`)) rmSync(SPERRE, { recursive: true, force: true }); } catch { /* schon weg */ } });
+  for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.once(s, () => process.exit(130));
+}
+
 export function pruefe(ganz: Plan, neu = false): boolean {
+  warteAufSperre();
   const { plan, gespart } = neu ? { plan: ganz, gespart: [] } : ohneGruenes(ganz);
   if (gespart.length) console.log(`Schon grün und seitdem nicht betroffen, übersprungen: ${gespart.length} (${gespart.slice(0, 8).join(', ')}${gespart.length > 8 ? ' …' : ''})`);
   if (!pruefeNeues()) return false;
