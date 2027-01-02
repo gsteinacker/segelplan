@@ -3239,8 +3239,9 @@ const TESTS: Record<string, () => Promise<void>> = {
           return { start, frei: !m.anyFast(), bewertet: !!document.querySelector('.bw-kopf') };
         });
         ok(b.start.bb === 'haken' && b.start.stb === 'haken' && b.start.slip && b.start.heck && b.start.bug < 1.2 && b.frei && b.bewertet, `Vom Fels ablegen: Startlage und bis zur Bewertung (${JSON.stringify(b)})`);
-        // dasselbe an der Felsstelle von Käringön (echter Hafen, Fels nur an dieser Stelle)
-        await page.goto(`${base}hafenkino/?boot=hr352&hafen=karingon&belegung=leer`, { waitUntil: 'load' });
+        // dasselbe an den Felsstellen von Käringön und Roparen (echte Häfen, Fels nur an dieser Stelle)
+        for (const ort of ['karingon', 'roparen']) {
+        await page.goto(`${base}hafenkino/?boot=hr352&hafen=${ort}&belegung=leer`, { waitUntil: 'load' });
         await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 90000, polling: 300 });
         const k = await page.evaluate(async () => {
           const H = (window as any).__hafen, m = H.mooring, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), los = document.querySelector('#startdock .los') as HTMLElement;
@@ -3255,7 +3256,8 @@ const TESTS: Record<string, () => Promise<void>> = {
           H.test.warp = 1;
           return { haken: [m.lines['vor-bb'].anchor?.kind, m.lines['vor-stb'].anchor?.kind], verfuegbar: m.h.available.includes('fels') };
         });
-        ok(k.verfuegbar && k.haken[0] === 'haken' && k.haken[1] === 'haken', `Käringön: Vorleinen an Schärenhaken an der Felsstelle (${JSON.stringify(k)})`);
+        ok(k.verfuegbar && k.haken[0] === 'haken' && k.haken[1] === 'haken', `${ort}: Vorleinen an Schärenhaken an der Felsstelle (${JSON.stringify(k)})`);
+        }
       }
       ok(!errors.length, `Heckanker ${probe}: keine Fehler (${errors.join('; ')})`);
       await page.close();
