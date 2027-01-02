@@ -58,19 +58,7 @@ export function buildFels(f: Fels): THREE.Mesh {
   g.setAttribute('color', new THREE.Float32BufferAttribute(farbe, 3));
   g.setIndex(idx); g.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
-  // Körnung des Granits: Feldspat hell und rötlich, Glimmer dunkel; je Bildpunkt, sonst verschwimmt es zwischen den Netzpunkten
-  mat.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFelsOrt;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvFelsOrt = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vFelsOrt;
-      float felsHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float felsKorn(vec2 p) { vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
-        return mix(mix(felsHash(i), felsHash(i + vec2(1, 0)), u.x), mix(felsHash(i + vec2(0, 1)), felsHash(i + vec2(1, 1)), u.x), u.y); }`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-      { vec2 q = vFelsOrt.xz; float k = felsKorn(q * 9.0) * 0.55 + felsKorn(q * 23.0) * 0.45;
-        diffuseColor.rgb *= 0.82 + 0.34 * k; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1), smoothstep(0.78, 0.9, felsKorn(q * 31.0 + 7.0)) * 0.5); }`);
-  };
-  mat.customProgramCacheKey = () => 'fels';
+  granitKorn(mat);
   const m = new THREE.Mesh(g, mat);
   // wirft keinen Schatten: Bei tiefer Sonne gäbe die flache Kuppe auf sich selbst und unter Wasser gestufte schwarze Flächen
   m.castShadow = false; m.receiveShadow = true; m.name = 'fels';
@@ -123,4 +111,21 @@ function buildSjoebod(f: Fels, b: { x: number; y: number; w: number }): THREE.Gr
   g.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   g.position.set(b.x, 0, -b.y); g.rotation.y = b.w;
   return g;
+}
+
+/** Körnung des Granits je Bildpunkt (Feldspat hell und rötlich, Glimmer dunkel), auf ein Material mit Vertexfarben; auch für die Felsplatten am Ufer */
+export function granitKorn(mat: THREE.MeshStandardMaterial) {
+  // Körnung des Granits: Feldspat hell und rötlich, Glimmer dunkel; je Bildpunkt, sonst verschwimmt es zwischen den Netzpunkten
+  mat.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFelsOrt;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvFelsOrt = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vFelsOrt;
+      float felsHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float felsKorn(vec2 p) { vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(felsHash(i), felsHash(i + vec2(1, 0)), u.x), mix(felsHash(i + vec2(0, 1)), felsHash(i + vec2(1, 1)), u.x), u.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      { vec2 q = vFelsOrt.xz; float k = felsKorn(q * 9.0) * 0.55 + felsKorn(q * 23.0) * 0.45;
+        diffuseColor.rgb *= 0.82 + 0.34 * k; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1), smoothstep(0.78, 0.9, felsKorn(q * 31.0 + 7.0)) * 0.5); }`);
+  };
+  mat.customProgramCacheKey = () => 'granitkorn';
 }

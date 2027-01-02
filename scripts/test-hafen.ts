@@ -879,6 +879,9 @@ if (dran()) {
     lyoe: [[55, 10], [['C0990', 3.13, 9.52, 'R', 'F'], ['C0990.51', 3.11, 9.53, 'R', 'F']]],
     // Käringön: wie in OpenStreetMap, nicht unabhängig geprüft
     karingon: [[58, 11], [['C0446', 6.637, 22.354, 'W', 'Iso', 3], ['C0448', 7.071, 22.578, 'G', 'Fl', 9]]],
+    // Gullholmen und Roparen: wie in OpenStreetMap, nicht unabhängig geprüft
+    gullholmen: [[58, 11], [['C0426', 10.137, 24.174, 'G', 'Fl', 3], ['C0422', 10.477, 24.31, 'W', 'Fl', 6], ['C0404', 11.189, 25.307, 'G', 'Fl', 3]]],
+    roparen: [[58, 11], [['', 8.368, 23.749, 'G', 'Fl', 6], ['', 9.106, 23.821, 'R', 'Fl', 3], ['', 8.982, 23.822, 'R', 'Fl', 3], ['', 8.526, 23.86, 'W', 'Fl', 2], ['C0428', 9.05, 23.898, 'G', 'Q']]],
   };
   const fehler: string[] = []; let n = 0, weitest = 0;
   for (const p of PLANS) {

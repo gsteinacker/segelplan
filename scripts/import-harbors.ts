@@ -128,6 +128,10 @@ const HARBORS: Def[] = [
   { id: 'svendborg', name: 'Svendborg', bbox: [55.0470, 10.5985, 55.0650, 10.6260], harbourDepth: 3.0, ddm: 'suedsee', ursprung: [55.053000, 10.611500], stadt: 40, fein: { ufer: 12, feuer: 'suedsee' }, bloecke: true },
   // Bohuslän (Q3b): Höhen aus Lantmäteriet, Tiefen aus EMODnet (Sjöfartsverket gibt seine nicht frei), Hafentiefe Richtwert
   { id: 'karingon', name: 'Käringön', bbox: [58.1030, 11.3520, 58.1150, 11.3790], harbourDepth: 4.0, /* Gästehafen rund 4 m (orust.se, svalla.se, gelesen 2027-01-01) */ felskueste: true, stadt: 40, fein: { ufer: 4, lm: true }, anschluss: { 1530403377: [-368.1, 172.0], 1530403378: [-368.8, 169.3] } },
+  // Gästehafen 1,5 bis 3,5 m (orust.se, svalla.se, gelesen 2027-01-02); Richtwert in der Mitte der Spanne
+  { id: 'gullholmen', name: 'Gullholmen', bbox: [58.1720, 11.3900, 58.1860, 11.4200], harbourDepth: 2.8, felskueste: true, stadt: 40, fein: { ufer: 4, lm: true } },
+  // Naturhafen zwischen Härmanö, Roparen und Slipestenen: Boje der SXK, Bolzen im Fels (svenskhamnguide.se, gelesen 2027-01-02); Tiefe Richtwert
+  { id: 'roparen', name: 'Roparen', bbox: [58.1360, 11.3650, 58.1500, 11.3950], harbourDepth: 5.0, felskueste: true, stadt: 30, fein: { ufer: 4, lm: true } },
   { id: 'lyoe', name: 'Lyø', bbox: [55.0405, 10.1450, 55.0560, 10.1700], harbourDepth: 2.5, ddm: 'suedsee', ursprung: [55.051750, 10.158000], stadt: 40, fein: { ufer: 12, feuer: 'suedsee' } },
   // innere Bucht vom Durchlass bei Sv. Katarina bis zum Amphitheater; Rohdaten bis zu den Feuern der Einfahrt
   { id: 'pula', name: 'Pula', bbox: [44.8665, 13.8195, 44.8830, 13.8530], harbourDepth: 5.0, bloecke: true, ohne: [8832141, 9425201], holen: [44.862, 13.785, 44.900, 13.855], stadt: 60, fein: { ufer: 12, feuer: 'adria' } },

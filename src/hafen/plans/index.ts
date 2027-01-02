@@ -1092,6 +1092,25 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     hinweis: 'Die Tiefen sind Richtwerte (im Gästehafen rund 4 m): Die schwedische Seevermessung gibt ihre Daten nicht frei. Zwischen den Schären liegen Steine knapp unter Wasser.',
   },
   {
+    id: 'gullholmen', name: 'Gullholmen', land: 'SE', schalter: 'fels', laden: () => import('./gullholmen.json'), naturufer: true, granit: true, ferienhaeuser: 'dorf', geschosse: [1, 2], dunst: 0.0005, flaggen: SE_FLOTTE,
+    start: { x: 0, y: -650, psiDeg: 90 },
+    box: [-50, -240], boxText: 'an den Stegen im Gästehafen',
+    quay: [-50, 0], quayText: 'am Kai im Sund',
+    hinweis: 'Die Tiefen sind Richtwerte (im Gästehafen 1,5 bis 3,5 m): Die schwedische Seevermessung gibt ihre Daten nicht frei.',
+  },
+  {
+    id: 'roparen', name: 'Roparen (Naturhafen)', land: 'SE', schalter: 'fels', laden: () => import('./roparen.json'), naturufer: true, granit: true, dunst: 0.0005, flaggen: SE_FLOTTE,
+    // von Süden zwischen Roparen (West) und Slipestenen (Ost) in die Bucht vor Härmanö; Lage aus OpenStreetMap, Lieger und Ankerplatz geschätzt
+    start: { x: -20, y: -380, psiDeg: 90 },
+    box: [0, 0], boxText: '', quay: [0, 0], quayText: '',
+    // EMODnet zeigt in der Bucht nur 2 bis 4 m (Raster gröber als die Bucht); Seglerberichte nennen Ankern auf Gras und Felsufer mit Bolzen, Tiefe darum als Richtwert 5 m
+    fairways: [{ line: [[-20, -380], [-20, 0]], w: 170, depth: 5 }],
+    anker: { lieger: [[-65, -75], [0, -45]], platz: [-15, -175], r: 28, text: 'zwischen Roparen und Slipestenen' },
+    // Westseite von Slipestenen: hier sind Bolzen im Fels (svenskhamnguide.se), davor gut 4 m nach EMODnet (Richtwert)
+    felsplatz: { x: 58, y: -80, psiDeg: 0 },
+    hinweis: 'Naturhafen ohne Steg: mit dem Bug an den Fels und Heckanker. Die Tiefen sind Richtwerte, vor Slipestenen reicht ein Flach weit hinaus.',
+  },
+  {
     id: 'lyoe', name: 'Lyø', laden: () => import('./lyoe.json'), naturufer: true, ferienhaeuser: 'dorf', geschosse: [1, 1], dunst: 0.0005, flaggen: DK_FLOTTE,
     // Lyø Kirke: Lage und Grundriss aus OpenStreetMap, weiß mit Treppengiebeln und rotem Dach nach Fotos (visitdenmark.com, gesehen 2026-12-26); Höhen geschätzt
     wahrzeichen: [{ art: 'treppenkirche', x: -449.1, y: -995.8, psiDeg: -5.4, l: 17, b: 9, h: 5, helm: 0, chor: { l: 6.8, b: 7, h: 8.5 } }],

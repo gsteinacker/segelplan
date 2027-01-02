@@ -395,3 +395,7 @@ Vlieland hat keine Fähre: Ihr Anleger liegt rund 270 m westlich des Kartenaussc
 - **Käringön, Herkunft:** Küste, Stege, Häuser und Feuer aus OpenStreetMap, Geländehöhen aus der Markhöjdmodell von Lantmäteriet (auf 6 m vergröbert, ohne Abzug für Wald und Häuser,
   weil es ein Bodenmodell ist), außerhalb des Blatts GLO-30. **Tiefen:** EMODnet, im Hafen Richtwert 3,5 m; die Daten von Sjöfartsverket sind geschützt und kostenpflichtig
   (geprüft 2027-01-01). Zwei Stege, die in der Karte kurz vor dem Ufer enden, sind mit `anschluss` verbunden. Sichtbar nur mit dem Schalter `fels`.
+- **Gullholmen, Herkunft:** wie Käringön. Gästehafen 1,5 bis 3,5 m (orust.se, svalla.se, gelesen 2027-01-02), gerechnet mit 2,8 m.
+- **Roparen (Naturhafen an Härmanö), Herkunft:** Küste und Feuer aus OpenStreetMap, Geländehöhen von Lantmäteriet. Bolzen im Fels an Roparen, Slipestenen und Härmanö,
+  Boje der SXK und Ankern auf Gras nach Seglerberichten auf svenskhamnguide.se (gelesen 2027-01-02). EMODnet zeigt in der Bucht nur 2 bis 4 m (Raster zu grob);
+  gerechnet mit 5 m als Richtwert (`fairways`). Felsstelle an der Westseite von Slipestenen, Lieger und Ankerplatz geschätzt.
