@@ -453,8 +453,8 @@ export interface Harbor {
   haeuser?: { land: Hausland; geschosse: [number, number]; gemessen?: () => Promise<Haeuser3d> };
   hoehen?: HoehenGrid;
   wahrzeichen?: Wahrzeichen[];
-  /** helle Häuser gekalkt statt mit Holzschalung (Bauerndörfer) */
-  putz?: boolean;
+  /** helle Häuser gekalkt statt mit Holzschalung (Bauerndörfer); 'stuelp': Holzhäuser mit waagerechter Schalung (Schweden) */
+  putz?: boolean | 'stuelp';
   /** Sicht in der Ferne: Dichte des Dunstes je m (nur Bild) */
   dunst?: number;
   /** Kai, Molen, Steg als Rechtecke zum Zeichnen */

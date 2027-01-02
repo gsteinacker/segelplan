@@ -1081,7 +1081,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     // Höhen aus Lantmäteriet (Laserscan), Tiefen aus EMODnet und Richtwerten, weil Sjöfartsverket seine Daten nicht freigibt
     id: 'karingon', name: 'Käringön', land: 'SE', schalter: 'fels', laden: () => import('./karingon.json'), naturufer: true, granit: true, ferienhaeuser: 'dorf', geschosse: [1, 2], dunst: 0.0005, flaggen: SE_FLOTTE,
     // Häuser: meist weiße Holzhäuser, dazwischen gelbe, hellgraue und falunrote; Dächer rote Ziegel oder dunkel (nach den Fotos der Gästehafenseiten, gesehen 2027-01-01; Anteile geschätzt)
-    hausfarben: [['#f2f0ea', '#8e3a2c'], ['#f2f0ea', '#3d3f42'], ['#efe9d8', '#9a4030'], ['#e9d38f', '#8e3a2c'], ['#8a2f24', '#3d3f42'], ['#dfe4e6', '#3d3f42'], ['#f2f0ea', '#9a4030'], ['#f4f1e6', '#5a5650']],
+    hausfarben: [['#f2f0ea', '#8e3a2c'], ['#f2f0ea', '#3d3f42'], ['#efe9d8', '#9a4030'], ['#e9d38f', '#8e3a2c'], ['#8a2f24', '#3d3f42'], ['#dfe4e6', '#3d3f42'], ['#e6e1d2', '#9a4030'], ['#f4f1e6', '#5a5650']],
     // Käringöns kyrka (1796): weiße Holzkirche 22 × 9 m mit rot gestrichenem Blechdach, 20 m hoher Westturm mit achteckiger Laterne und kupfergrüner Spitze
     // (Bebyggelseregistret, Riksantikvarieämbetet; sv.wikipedia.org, gelesen 2027-01-01); Lage und Grundriss aus OpenStreetMap, Höhe des Schiffs geschätzt
     wahrzeichen: [{ art: 'kirchturm', x: -115.2, y: 198.2, psiDeg: 15, b: 4.5, h: 13, helm: 7, dach: '#6f9c86', wand: '#f2f0ea', laterne: true }],
@@ -1095,7 +1095,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   {
     id: 'gullholmen', name: 'Gullholmen', land: 'SE', schalter: 'fels', laden: () => import('./gullholmen.json'), naturufer: true, granit: true, ferienhaeuser: 'dorf', geschosse: [1, 2], dunst: 0.0005, flaggen: SE_FLOTTE,
     // wie Käringön: weiße Holzhäuser, dazwischen gelbe und falunrote; Anteile geschätzt
-    hausfarben: [['#f2f0ea', '#8e3a2c'], ['#f2f0ea', '#3d3f42'], ['#efe9d8', '#9a4030'], ['#e9d38f', '#8e3a2c'], ['#8a2f24', '#3d3f42'], ['#dfe4e6', '#3d3f42'], ['#f2f0ea', '#9a4030'], ['#f4f1e6', '#5a5650']],
+    hausfarben: [['#f2f0ea', '#8e3a2c'], ['#f2f0ea', '#3d3f42'], ['#efe9d8', '#9a4030'], ['#e9d38f', '#8e3a2c'], ['#8a2f24', '#3d3f42'], ['#dfe4e6', '#3d3f42'], ['#e6e1d2', '#9a4030'], ['#f4f1e6', '#5a5650']],
     // Gullholmens kyrka (1799, Turm 1904): weiße Holzkirche mit roten Ziegeln, Westturm mit kupfergrüner, schlanker Spitze (Bebyggelseregistret, gelesen 2027-01-02);
     // Lage und Grundriss aus OpenStreetMap, Höhen geschätzt
     wahrzeichen: [{ art: 'kirchturm', x: -177.3, y: 37.4, psiDeg: 19.5, b: 4.5, h: 12, helm: 12, dach: '#6f9c86', wand: '#f2f0ea', laterne: true }],

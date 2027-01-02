@@ -309,6 +309,15 @@ body:not(.nacht) .sb-griff { background: #8aa3b0; }
 .sb-k.enno .sb-skizze svg { width: 100%; height: 100%; }
 .sb-k.enno .sb-schatten { background: linear-gradient(transparent 50%, rgba(8, 25, 42, .85) 64%); }
 .sb-k.enno .sb-text small { white-space: nowrap; }
+/* Neuigkeiten und Lernen mit Enno: Text unter dem Bild wie bei Häfen und Törns */
+#startbild .sb-reihe :is(.sb-neu, .sb-k.enno) { display: flex; flex-direction: column; justify-content: flex-start; height: auto; background: var(--sb-flaeche); }
+.sb-reihe .sb-neu > img { position: static; display: block; flex: none; height: auto; aspect-ratio: 16 / 10; }
+.sb-reihe .sb-k.enno .sb-skizze { position: static; flex: none; height: auto; }
+.sb-reihe .sb-k.enno .sb-skizze svg { height: auto; aspect-ratio: 120 / 60; background: #1c5a70; }
+.sb-reihe :is(.sb-neu, .sb-k.enno) .sb-schatten { display: none; }
+.sb-reihe :is(.sb-neu, .sb-k.enno) .sb-text { position: static; margin: 7px 11px 9px 13px; }
+body:not(.nacht) #startbild .sb-reihe :is(.sb-neu, .sb-k.enno) { color: inherit; box-shadow: 0 1px 3px rgba(18, 48, 63, .18), 0 6px 18px rgba(18, 48, 63, .1); }
+body:not(.nacht) #startbild .sb-reihe :is(.sb-neu, .sb-k.enno) :is(small, .sb-auszug) { color: var(--sb-leise); }
 /* Fördeby am Ende der Reviere: Foto statt Karte, Name in zwei Zeilen */
 #startbild .sb-foerdeby > img { bottom: 52px; height: auto; }
 .sb-foerdeby b { white-space: pre-line; }

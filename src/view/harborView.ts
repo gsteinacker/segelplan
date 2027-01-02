@@ -504,7 +504,7 @@ export class HarborView {
       byColor.set(b.color, e);
     }
     for (const [color, e] of byColor) {
-      const w = new THREE.Mesh(mergeGeometries(e.walls), wandMaterial(color, h.putz));
+      const w = new THREE.Mesh(mergeGeometries(e.walls), wandMaterial(color, h.putz === 'stuelp' ? 'stuelp' : h.putz ? 'putz' : false));
       w.castShadow = w.receiveShadow = true;
       this.group.add(w);
       for (const gs of [e.roofs, e.sattel]) if (gs.length) {

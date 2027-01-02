@@ -59,7 +59,14 @@ const KAI = /* glsl */ `
 /** vWand: Lage auf der Wand (m), Wandlänge, Höhe über Boden, Wandhöhe */
 const WAND = /* glsl */ `
   vec3 farbe = diffuseColor.rgb; vec2 id, q = vec2(vWand.x, vWand.z); matt = 0.92; nass = 0.0;
-  if (uZiegel > 0.5) {
+  if (uZiegel > 1.5) {
+    // waagerechte Stülpschalung, jedes Brett wirft unten einen Schattenstreifen; helle Eckbretter
+    float br = 0.16, y = q.y / br, weg = smoothstep(0.03, 0.1, fwidth(q.y));
+    farbe *= mix((0.8 + 0.22 * smoothstep(0.0, 0.3, fract(y))) * (0.96 + 0.08 * h2(vec2(floor(q.x / 3.7), floor(y)))), 0.94, weg);
+    farbe *= 0.95 + 0.08 * r2(vec2(q.x * 0.9, q.y * 14.0));
+    float ecke = min(q.x, vWand.y - q.x), wx = fwidth(q.x) + 1e-4;
+    farbe = mix(farbe, vec3(0.86, 0.85, 0.81), (1.0 - smoothstep(0.13, 0.13 + wx, ecke)) * step(0.5, vWand.y));
+  } else if (uZiegel > 0.5) {
     float f = fuge(q, vec2(0.25, 0.077), 0.012, id);
     float ton = mix(h2(id), 0.5, smoothstep(0.04, 0.12, fwidth(q.y)));
     farbe = mix(farbe * (0.72 + 0.5 * ton), vec3(0.55, 0.52, 0.47), f * 0.75);
@@ -254,7 +261,7 @@ const LAND = /* glsl */ `
 /** Licht in den Fenstern: 0 am Tag */
 export const FENSTERLICHT = { value: 0 };
 
-function material(art: 'kai' | 'wand' | 'dach' | 'steg' | 'dalbe' | 'land', farbe: string, /** 1 Ziegel, 0 Holz, -1 Putz */ ziegel: boolean | -1 | 0 | 1 = false,
+function material(art: 'kai' | 'wand' | 'dach' | 'steg' | 'dalbe' | 'land', farbe: string, /** 2 Stülpschalung, 1 Ziegel, 0 Holz, -1 Putz */ ziegel: boolean | -1 | 0 | 1 | 2 = false,
   extra: Record<string, THREE.IUniform> = {}): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.9 });
   m.onBeforeCompile = (s) => {
@@ -282,10 +289,12 @@ export const landMaterial = (farbe: string, maske: THREE.Texture, rechteck: THRE
 export const dachMaterial = (farbe: string) => material('dach', farbe);
 export const stegMaterial = (farbe: string) => material('steg', farbe);
 export const dalbenMaterial = (farbe: string) => material('dalbe', farbe);
-/** Rote und braune Häuser aus Ziegeln, helle und blaue mit Holzschalung oder (Bauerndörfer) Kalkputz */
-export function wandMaterial(farbe: string, putz = false): THREE.MeshStandardMaterial {
+/** Rote und braune Häuser aus Ziegeln, helle und blaue mit Holzschalung oder (Bauerndörfer) Kalkputz;
+ *  Schweden: alle Häuser mit waagerechter Stülpschalung, auch die falunroten */
+export function wandMaterial(farbe: string, art: 'putz' | 'stuelp' | false = false): THREE.MeshStandardMaterial {
+  if (art === 'stuelp') return material('wand', farbe, 2);
   const c = new THREE.Color(farbe);
-  return material('wand', farbe, c.r > 2.2 * c.b && c.r > 1.6 * c.g ? 1 : putz ? -1 : 0);
+  return material('wand', farbe, c.r > 2.2 * c.b && c.r > 1.6 * c.g ? 1 : art === 'putz' ? -1 : 0);
 }
 
 /** Satteldach über einem annähernd rechteckigen Umriss: Traufhöhe und Geometrie samt Giebeln; null, wenn der Umriss zu verwinkelt oder zu
