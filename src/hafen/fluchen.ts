@@ -57,7 +57,7 @@ const WERKSTATT: Record<Rumpfart, Record<'kratzer' | 'macke', string[]>> = {
  *  Nur freundlich: Was Erdmann sagen würde, steht nicht da */
 const ERDMANN = {
   leicht: ['Pst. Nicht dem Erdmann erzählen.', 'Gut, dass Erdmann das nicht gesehen hat.', 'Ein Schärenkreuzer verzeiht viel. Erdmann eher nicht.'],
-  hart: ['Wenn das der Erdmann Braschos gesehen hätte …', 'Das schreibt Erdmann zum Glück nicht auf swedesail.de.', 'Hoffentlich hat Erdmann gerade nicht hergeschaut.', 'Sechzehn Meter Reimers, und ich fahr sie gegen die Wand. Erdmann darf das nie erfahren.'],
+  hart: ['Wenn das der Erdmann Braschos gesehen hätte …', 'Das schreibt Erdmann zum Glück nicht in seinen nächsten Artikel.', 'Hoffentlich hat Erdmann gerade nicht hergeschaut.', 'Sechzehn Meter Reimers, und ich fahr sie gegen die Wand. Erdmann darf das nie erfahren.'],
 };
 const ANSTOSS: Fluchgrund[] = ['kai', 'steg', 'dalbe', 'boot', 'heck', 'kratzer', 'macke'];
 /** ab der vierten Panne platzt ihm bei jeder zweiten Gelegenheit der Kragen */
