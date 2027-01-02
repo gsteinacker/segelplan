@@ -958,9 +958,14 @@ function restart() {
   mooringView.cheers = false;
   scherze.neu(harbor.id, harbor.nation); schwenk = 0; bierVonHand = false;
   blessuren = 0; vergeblich = 0; haengt = haengtT = querT = kreuzT = liegtT = 0; gehangen = false;
-  zuschauer.setze(lesson ? null : bankPlatz(harbor, zone ?? (st.task === 'ablegen' ? harbor.tasks.ablegen.start : harbor.schleuse ?? null)), festTiefer);
+  // Hinnerk und Fiete sitzen nur in Häfen: nicht am Fels und nicht in Buchten ohne Steg (dort wirkt die Bank albern)
+  const ohneHafen = st.task === 'fels' || harbor.id === 'schaere' || (harbor.areas.length > 0 && !harbor.areas.some((a) => a.kind === 'steg'));
+  const bank = lesson || ohneHafen ? null : bankPlatz(harbor, zone ?? (st.task === 'ablegen' ? harbor.tasks.ablegen.start : harbor.schleuse ?? null));
+  // auf dem Fels der Schären steht sie auf dem gezeichneten Boden, nicht auf der ebenen Landfläche
+  if (bank && harborView.boden) bank.z = landZ(bank.x, bank.y) - 0.03 + festTiefer;
+  zuschauer.setze(bank, festTiefer);
   beobachter.neu(); nassVor = 0;
-  zuschauerZiel = lesson || harbor.schleuse || ['ablegen', 'ankerauf', 'ankern', 'mob'].includes(st.task) ? null : zone ?? Object.values(harbor.tasks).map((t) => t.zone).find((q) => q) ?? null;
+  zuschauerZiel = lesson || ohneHafen || harbor.schleuse || ['ablegen', 'ankerauf', 'ankern', 'mob'].includes(st.task) ? null : zone ?? Object.values(harbor.tasks).map((t) => t.zone).find((q) => q) ?? null;
   track.reset(); aufzeichnung.neu(); rueck.schliesse();
   ergebnis = null; bewertung = null;
   lehrer.vonVorn();

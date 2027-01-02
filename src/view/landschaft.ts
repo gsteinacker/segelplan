@@ -158,6 +158,11 @@ export function buildLandschaft(h: Harbor): Landschaft {
     if (land[k]) huegel[k] = h.hoehen ? hoeheAt(h.hoehen, x, y) : glatt(18, 60, dWasser[k]) * glatt(18, 40, dHafen[k]) * glatt(6, 14, dHaus[k])
       * Math.max(0, rauschen(x / 70, y / 70) * 0.8 + rauschen(x / 23, y / 23) * 0.35 - 0.3) * 6;
   }
+  // Schären: Das Laserscan-Gelände ist auf 6 m vergröbert und zu glatt; runde Buckel von 5 bis 12 m geben dem Fels Form (geschätzt, nur Bild und Crew)
+  if (h.granit) for (let k = 0; k < huegel.length; k++) if (land[k]) {
+    const x = b.x0 + ((k % nx) + 0.5) * zelle, y = b.y0 + (Math.floor(k / nx) + 0.5) * zelle;
+    huegel[k] = Math.max(0, huegel[k] + (1.1 * (rauschen(x / 11, y / 11) - 0.5) + 0.5 * (rauschen(x / 5, y / 5) - 0.5)) * glatt(2, 8, dWasser[k]) * glatt(4, 10, dHaus[k]) * glatt(8, 20, dHafen[k]));
+  }
   // Am Wasser läuft der Hang flach aus, sonst ragt das grobe Höhenfeld über die Uferkante
   const kante = Math.max(1, Math.round(4 / zelle)) * zelle * 2.5;
   if (h.hoehen) for (let k = 0; k < huegel.length; k++) if (huegel[k]) huegel[k] *= glatt(kante, kante + 6, dWasser[k]);
@@ -193,7 +198,19 @@ export function buildLandschaft(h: Harbor): Landschaft {
   const LAND_TOP = 1.3;
   // Hügel als Höhenfeld in 4-m-Schritten, nur wo es höher als die Landfläche ist
   const s = Math.max(1, Math.round(4 / zelle)), mx = Math.floor(nx / s), my = Math.floor(ny / s);
-  const hoehe = (i: number, j: number) => huegel[Math.min(ny - 1, j * s) * nx + Math.min(nx - 1, i * s)];
+  const granit = !!h.granit;
+  // Uferband der Schären: Gelände bilinear zwischen den Zellmitten, Abstand zum Wasser und Hafen aus den Rastern
+  let uferband: THREE.Group | null = null, boden: ((x: number, y: number) => number) | null = null;
+  if (granit) {
+    const bil = (f: Float32Array, x: number, y: number) => { const u = (x - b.x0) / zelle - 0.5, v = (y - b.y0) / zelle - 0.5, i = Math.max(0, Math.min(nx - 2, Math.floor(u))), j = Math.max(0, Math.min(ny - 2, Math.floor(v))), fu = Math.max(0, Math.min(1, u - i)), fv = Math.max(0, Math.min(1, v - j)), k = j * nx + i;
+      return (f[k] * (1 - fu) + f[k + 1] * fu) * (1 - fv) + (f[k + nx] * (1 - fu) + f[k + nx + 1] * fu) * fv; };
+    const gel = (x: number, y: number) => LAND_TOP + Math.max(0, bil(huegel, x, y)), kai = (x: number, y: number) => 1 - glatt(4, 10, Math.min(bil(dHafen, x, y), bil(dHaus, x, y) + 2));
+    uferband = buildUferband(h.areas.filter((a) => a.kind === 'land').map((a) => a.pts), gel, (x, y) => bil(dWasser, x, y), kai, new THREE.MeshStandardMaterial());
+    group.add(uferband);
+    boden = (x, y) => { const d = bil(dWasser, x, y); return d < BOESCHUNG ? bandHoehe(d, gel(x, y), kai(x, y)) : gel(x, y); };
+  }
+  // Schären: die Netzpunkte liegen auf dem Boden samt Böschung (boden), damit zwischen Netz und Uferband keine Löcher bleiben
+  const hoehe = (i: number, j: number) => (boden ? boden(b.x0 + i * s * zelle, b.y0 + j * s * zelle) - LAND_TOP - 0.02 : huegel[Math.min(ny - 1, j * s) * nx + Math.min(nx - 1, i * s)]);
   const pos: number[] = [], idx: number[] = [], nr = new Map<number, number>();
   const ecke = (i: number, j: number) => {
     const key = j * (mx + 1) + i; let n = nr.get(key);
@@ -204,7 +221,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
   // Dreiecke. Feine Spalten am Rand großer Felder fallen nicht auf, darunter liegt die Landfläche in derselben Farbe
   const erledigt = new Uint8Array(mx * my);
   // Schären: Das Gelände deckt alles Land bis auf das Uferband (uferband.ts), auch ebene Flächen; die Landfläche darunter liegt nur knapp über dem Wasser
-  const granit = !!h.granit, drin = (i: number, j: number) => { const k = Math.min(ny - 1, j * s) * nx + Math.min(nx - 1, i * s); return !!land[k] && dWasser[k] >= BOESCHUNG + 1.5; };
+  const drin = (i: number, j: number) => { const k = Math.min(ny - 1, j * s) * nx + Math.min(nx - 1, i * s); return !!land[k] && dWasser[k] >= 2; };
   const eben = (i: number, j: number, q: number) => {
     const a = hoehe(i, j), bb = hoehe(i + q, j), cc = hoehe(i + q, j + q), d = hoehe(i, j + q);
     if (granit ? ![[i, j], [i + q, j], [i + q, j + q], [i, j + q]].every(([u, v]) => drin(u, v)) : Math.min(a, bb, cc, d) < 0.1) return false;
@@ -223,16 +240,6 @@ export function buildLandschaft(h: Harbor): Landschaft {
     if (erledigt[j * mx + i] || (granit ? !(drin(i, j) && drin(i + 1, j) && drin(i, j + 1) && drin(i + 1, j + 1)) : Math.max(hoehe(i, j), hoehe(i + 1, j), hoehe(i, j + 1), hoehe(i + 1, j + 1)) < 0.06)) continue;
     const a = ecke(i, j), bb = ecke(i + 1, j), cc = ecke(i + 1, j + 1), d = ecke(i, j + 1);
     idx.push(a, bb, cc, a, cc, d);
-  }
-  // Uferband der Schären: Gelände bilinear zwischen den Zellmitten, Abstand zum Wasser und Hafen aus den Rastern
-  let uferband: THREE.Group | null = null, boden: ((x: number, y: number) => number) | null = null;
-  if (granit) {
-    const bil = (f: Float32Array, x: number, y: number) => { const u = (x - b.x0) / zelle - 0.5, v = (y - b.y0) / zelle - 0.5, i = Math.max(0, Math.min(nx - 2, Math.floor(u))), j = Math.max(0, Math.min(ny - 2, Math.floor(v))), fu = Math.max(0, Math.min(1, u - i)), fv = Math.max(0, Math.min(1, v - j)), k = j * nx + i;
-      return (f[k] * (1 - fu) + f[k + 1] * fu) * (1 - fv) + (f[k + nx] * (1 - fu) + f[k + nx + 1] * fu) * fv; };
-    const gel = (x: number, y: number) => LAND_TOP + Math.max(0, bil(huegel, x, y)), kai = (x: number, y: number) => 1 - glatt(4, 10, Math.min(bil(dHafen, x, y), bil(dHaus, x, y) + 2));
-    uferband = buildUferband(h.areas.filter((a) => a.kind === 'land').map((a) => a.pts), gel, (x, y) => bil(dWasser, x, y), kai, new THREE.MeshStandardMaterial());
-    group.add(uferband);
-    boden = (x, y) => { const d = bil(dWasser, x, y); return d < BOESCHUNG ? bandHoehe(d, gel(x, y), kai(x, y)) : gel(x, y); };
   }
   let huegelMesh: THREE.Mesh | null = null;
   if (idx.length) {
@@ -311,6 +318,12 @@ export function buildLandschaft(h: Harbor): Landschaft {
   }
   const hoechstens = (bd && h.kueste ? 6500 : pinien ? 4800 : bd && (!h.pflaster || h.gastro) /* kleiner Vorplatz statt Altstadt: Der Wald ringsum bleibt voll */ ? 4500 : 2500) - hochwald.length;
   if (h.kuehe) { const frei = baeume.filter((t) => !beweidet(h, t.x, t.y, 24)); baeume.splice(0, baeume.length, ...frei); }
+  // Schären: Gebüsch (Wacholder, Heckenrosen) in Gruppen in den Mulden zwischen den Felsen (nach Fotos, Dichte geschätzt)
+  if (h.granit) for (let j = 0; j < ny; j += 2) for (let i = 0; i < nx; i += 2) {
+    const k = j * nx + i, x = b.x0 + (i + 0.5) * zelle, y = b.y0 + (j + 0.5) * zelle;
+    if (!land[k] || haus[k] || dWasser[k] < 4 || dHaus[k] < 5 || dHafen[k] < 8 || rauschen(x / 30 + 3, y / 30) < 0.5 || hash(x * 1.7, y * 2.3) > 0.22) continue;
+    baeume.push({ x: x + (hash(y, x) - 0.5) * zelle, y: y + (hash(x, y) - 0.5) * zelle, z: LAND_TOP + huegel[k] - 0.1, s: 0, t: hash(y * 3, x) });
+  }
   if (baeume.length > hoechstens) { if (start) { const weit = (t: { x: number; y: number }) => Math.hypot(t.x - start.x, t.y - start.y) * (0.55 + 0.9 * hash(t.x * 7, t.y * 3)); baeume.sort((p, q) => weit(p) - weit(q)); } baeume.length = hoechstens; }
   baeume.push(...hochwald);
   // Bäume als gemalte Tafeln (baumbild.ts, ADR 0041); am Mittelmeer Kiefern mit hohem Stamm, einzelne Zypressen und Macchia (Mischung geschätzt)
@@ -326,6 +339,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
   if (gepflanzt.length) group.add(baueBildbaeume(gepflanzt, sued));
   if (baeume.length) group.add(baueBildbaeume(baeume.map((t) => {
     const hoch = t.s ? 5 + t.s * 5 : 1.8 + t.t, r = t.s ? 1.6 + t.s * 1.6 : 1.1 + t.t * 0.5, strauch = t.s < 0.12, farbe = new THREE.Color(), ort = { x: t.x, y: t.y, z: t.z - 0.25, t: t.t, strauch };
+    if (h.granit && strauch) { farbe.setHSL(0.24 + t.t * 0.08, 0.4, 0.14 + t.t * 0.06); return { ...ort, farbe, hoch: 0.9 + t.t * 0.7, breit: 1.6 + t.t * 1.2 }; }
     if (h.granit && !strauch) {
       const form = t.t < 0.5 ? 0 : 1;
       farbe.setHSL(0.3 + t.t * 0.03, 0.32, 0.12 + t.t * 0.05);

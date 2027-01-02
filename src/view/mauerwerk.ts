@@ -216,11 +216,26 @@ const LAND = /* glsl */ `
   boden = mix(boden, lehm, hang);
   // Schären (Bohuslän): blanker, rötlich grauer Granit, vom Eis rund geschliffen; Gras, Heide und Flechten nur in Mulden und Flecken (nach Fotos, Anteile geschätzt)
   if (uGranit > 0.5) {
-    float korn = r2(vOrt.xz * 6.0), kluft = 1.0 - smoothstep(0.0, 0.05, abs(sin((vOrt.x * 0.9 + vOrt.z * 0.35 + r2(vOrt.xz * 0.05) * 3.0) * 0.5)));
-    vec3 granit = mix(vec3(0.50, 0.44, 0.41), vec3(0.58, 0.46, 0.41), fl) * (0.82 + 0.3 * korn) * mix(0.9, 1.08, grob) * (1.0 - 0.35 * kluft);
-    granit = mix(granit, vec3(0.42, 0.44, 0.40), smoothstep(0.55, 0.8, r2(vOrt.xz * 0.6 + 4.0)) * 0.55); // graue Flechten
+    // Granit der Schären (nach Fotos aus Bohuslän): runde Buckel und Blöcke mit dunklen Fugen, jeder etwas anders getönt; graue Flechten,
+    // nahe am Wasser das schwarze Band, darüber gelb-orange Flechten in Flecken. Höhen der Bänder geschätzt
+    vec2 gp = vOrt.xz / 4.5 + vec2(r2(vOrt.xz * 0.08), r2(vOrt.xz * 0.08 + 7.0)) * 1.2, gi = floor(gp), gf = fract(gp);
+    float d1 = 9.0, d2 = 9.0; vec2 zelle = vec2(0.0);
+    for (int v = -1; v <= 1; v++) for (int u = -1; u <= 1; u++) {
+      vec2 o = vec2(float(u), float(v)), m = o + vec2(h2(gi + o), h2(gi + o + 19.0)) - gf; float d = dot(m, m);
+      if (d < d1) { d2 = d1; d1 = d; zelle = gi + o; } else if (d < d2) d2 = d;
+    }
+    float fernG = smoothstep(0.08, 0.5, fwidth(vOrt.x) + fwidth(vOrt.z));
+    float fugeG = (1.0 - smoothstep(0.01, 0.05, sqrt(d2) - sqrt(d1))) * (1.0 - fernG * 0.8) * smoothstep(0.3, 0.6, r2(vOrt.xz * 0.15 + 5.0)), rund = smoothstep(0.0, 0.5, sqrt(d1));
+    float korn = r2(vOrt.xz * 6.0), ton = h2(zelle + 3.0);
+    vec3 granit = mix(vec3(0.55, 0.45, 0.41), vec3(0.62, 0.47, 0.40), ton) * mix(vec3(1.0), vec3(0.82, 0.84, 0.86), smoothstep(0.6, 0.9, h2(zelle + 8.0)));
+    granit *= (0.84 + 0.26 * korn) * mix(0.92, 1.06, grob) * (1.0 - 0.12 * rund) * (1.0 - 0.4 * fugeG);
+    granit = mix(granit, vec3(0.40, 0.42, 0.39), smoothstep(0.55, 0.8, r2(vOrt.xz * 0.6 + 4.0)) * 0.5); // graue Flechten
+    float hoch = vOrt.y + (r2(vOrt.xz * 0.5) - 0.5) * 0.35;
+    granit = mix(granit, vec3(0.74, 0.50, 0.20) * (0.85 + 0.3 * korn), smoothstep(0.24, 0.34, hoch) * (1.0 - smoothstep(0.8, 1.25, hoch)) * smoothstep(0.4, 0.7, r2(vOrt.xz * 1.3 + 2.0)) * 0.75);
+    granit = mix(granit, vec3(0.15, 0.14, 0.13), 1.0 - smoothstep(0.16, 0.26, hoch));
     vec3 heide = mix(vec3(0.24, 0.27, 0.12), vec3(0.36, 0.30, 0.20), r2(vOrt.xz * 0.4)) * (0.8 + 0.3 * fein);
-    float mulde = smoothstep(0.55, 0.75, fl * 0.7 + grob * 0.5 + (vWeltN.y - 0.97) * 4.0);
+    // Gras und Heide in Mulden und in den Fugen zwischen den Blöcken
+    float mulde = smoothstep(0.55, 0.75, fl * 0.7 + grob * 0.5 + (vWeltN.y - 0.97) * 4.0 + fugeG * 0.25) * smoothstep(1.2, 1.6, hoch);
     boden = mix(granit, heide, mulde * (1.0 - smoothstep(0.35, 0.6, sand)));
   }
   if (vWeltN.y > 0.5 || hang > 0.5) {
