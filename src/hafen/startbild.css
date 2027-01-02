@@ -330,5 +330,5 @@ body:not(.nacht) #startbild .sb-app { background: #eef5f7; border-color: #cfe0e7
 body:not(.nacht) #startbild .sb-spende { background: #fff; border: 2px solid var(--gold); color: #13263a; }
 body:not(.nacht) #startbild .sb-spende:hover { background: #fff8dc; }
 @media (hover: hover) { body:not(.nacht) #startbild .sb-app:hover { background: #dcf0f6; } }
-/* Dein Boot (Schalter bootreihe) */
+/* Dein Boot */
 .sb-bootreihe { align-items: start; padding-top: 3px; }

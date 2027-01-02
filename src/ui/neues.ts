@@ -20,6 +20,10 @@ export interface Neuerung {
 
 export const NEUES: Neuerung[] = [
   {
+    datum: '2027-01-02', app: 'Hafenkino', titel: 'Enno zeigt, wohin du tippen musst',
+    text: 'In den Übungen leuchtet die Leine oder der Knopf, den du als Nächstes brauchst. Geht etwas schief, machst du ab dem letzten Schritt weiter, statt von vorn zu beginnen. Auf der Startseite wählst du dein Boot jetzt direkt in der Reihe „Dein Boot“.',
+  },
+  {
     datum: '2027-01-01', app: 'Hafenkino', titel: 'Kielwasser und Bugwelle',
     text: 'Fahrende Boote ziehen jetzt eine Spur aus Schaum hinter sich her, am Bug laufen Wellen schräg auseinander. Je schneller das Boot, desto deutlicher.',
     bild: { name: 'kielwasser', alt: 'Eine Ketsch unter Maschine zieht in einer leichten Kurve eine Schaumspur, vom Bug laufen zwei Wellen schräg nach achtern' },

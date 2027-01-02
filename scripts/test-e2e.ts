@@ -2233,18 +2233,16 @@ const TESTS: Record<string, () => Promise<void>> = {
     }
   },
   async hafenBootreihe() {
-    // Schalter bootreihe: aus keine Reihe; an steht das gewählte Boot vorn, Antippen wählt und bleibt auf der Startseite, „Alle“ führt zur Bootsseite
+    // Reihe „Dein Boot“: Das gewählte Boot steht vorn, Antippen wählt und bleibt auf der Startseite, „Alle“ führt zur Bootsseite
     const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
     await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
     await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
-    const auf = async (probe: string) => {
-      await page.goto(`${base}hafenkino/?probe=${probe}`, { waitUntil: 'load' });
+    const auf = async () => {
+      await page.goto(`${base}hafenkino/`, { waitUntil: 'load' });
       await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden') && !!document.querySelector('#startbild .sb-revier'), { timeout: 60000, polling: 200 });
     };
-    await auf('-bootreihe');
-    ok(await page.evaluate(() => !document.querySelector('.sb-bootreihe')), 'Schalter aus: keine Bootsreihe');
-    await auf('bootreihe');
+    await auf();
     const lies = () => page.evaluate(() => { const r = document.querySelector<HTMLElement>('.sb-bootreihe')!, k = [...r.querySelectorAll<HTMLElement>('[data-boot]')];
       return { boote: k.map((x) => x.dataset.boot!), an: k.filter((x) => x.classList.contains('an')).map((x) => x.dataset.boot!), wahl: (window as any).__hafen.leiste.wahl.boot as string, offen: !document.getElementById('startbild')!.hidden, oben: document.getElementById('startbild')!.scrollTop, breiter: document.documentElement.scrollWidth - innerWidth }; });
     const vor = await lies();
@@ -2812,17 +2810,14 @@ const TESTS: Record<string, () => Promise<void>> = {
         await klick('#startbild .sb-neukachel'); await page.goBack(); await sleep(300);
         ok(await page.evaluate(() => location.pathname.startsWith('/hafenkino') && document.querySelector<HTMLElement>('.sb-sheet')!.hidden && document.querySelector<HTMLElement>('#startbild')?.dataset.seite === 'start'), `${wo}: Zurück-Taste schließt das Blatt „Neu“`);
         await page.setViewport(vp); await sleep(300); }
-      // Schalter „hafenzurueck“: aus dem Hafen zurück in die Auswahl, aus der man losgefahren ist
-      for (const schalter of [false, true]) {
-        await page.evaluate((s) => localStorage.setItem('schalter.probe', JSON.stringify({ hafenzurueck: s })), schalter);
+      // aus dem Hafen zurück in die Auswahl, aus der man losgefahren ist
+      {
         await auf(); await klick('[data-revier=suedsee]'); await page.waitForSelector('.sb-raster [data-hafen=birkholm]'); await klick('.sb-raster [data-hafen=birkholm]');
         await page.waitForFunction(() => document.querySelector<HTMLElement>('#startbild')!.hidden, { timeout: 60000 }); await sleep(500);
         await page.goBack(); await sleep(500);
         const da = await page.evaluate(() => `${location.pathname} ${document.querySelector<HTMLElement>('#startbild')?.hidden ? 'zu' : document.querySelector<HTMLElement>('#startbild')?.dataset.seite}`);
-        ok(schalter ? da === '/hafenkino/ revier' : !da.startsWith('/hafenkino/ revier'), `${wo}: hafenzurueck ${schalter ? 'an' : 'aus'}: Zurück aus dem Hafen (${da})`);
-        if (!da.startsWith('/hafenkino')) await page.goForward();
+        ok(da === '/hafenkino/ revier', `${wo}: Zurück aus dem Hafen führt ins Revier (${da})`);
       }
-      await page.evaluate(() => localStorage.removeItem('schalter.probe'));
       // Aufgabe beenden: an Ort und Stelle frei weiter. Übung beenden: zurück in den gewählten Hafen, an den Ort von vorhin
       await auf('hafen=bagenkop&'); await klick('[data-fenster=aufgabe]'); await klick('#startbild [data-thema=laengsseits]'); await klick('#startbild [data-aufgabe=laengsseits]'); await page.waitForFunction(() => !document.body.classList.contains('einstellen'), { timeout: 20000 }); await sleep(900); await page.keyboard.press('Enter');
       const ort = () => page.evaluate(() => { const H = (window as any).__hafen; return { hafen: H.st.harbor, aufgabe: H.st.task, x: H.sim.x, y: H.sim.y }; }), fern = (p: { x: number; y: number }, q: { x: number; y: number }) => Math.hypot(p.x - q.x, p.y - q.y);
@@ -3092,13 +3087,13 @@ const TESTS: Record<string, () => Promise<void>> = {
     }));
   },
   async hafenEnno() {
-    // Schalter „enno“ (ADR 0042): an leuchtet die Stelle zum Antippen, und nach einem Fehler geht es ab dem letzten Schritt weiter; aus wie bisher
-    await Promise.all(([['enno', 390, 844], ['enno', 1280, 800], ['-enno', 390, 844]] as const).map(async ([probe, w, h]) => {
-      const page = await (await browser.createBrowserContext()).newPage(), errors: string[] = [], wo = `${probe} ${w}px`;
+    // Die Stelle zum Antippen leuchtet, und nach einem Fehler geht es ab dem letzten Schritt weiter
+    await Promise.all(([[390, 844], [1280, 800]] as const).map(async ([w, h]) => {
+      const page = await (await browser.createBrowserContext()).newPage(), errors: string[] = [], wo = `${w}px`;
       await page.setViewport({ width: w, height: h, isMobile: w < 500, hasTouch: w < 500 });
       page.on('pageerror', (e) => errors.push(String((e as Error).message ?? e)));
       await page.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('hafen.qualitaet', 'einfach'); });
-      await page.goto(`${base}hafenkino/?boot=hr352&probe=${probe}`, { waitUntil: 'load' });
+      await page.goto(`${base}hafenkino/?boot=hr352`, { waitUntil: 'load' });
       await page.waitForFunction(() => (window as any).__hafen && !document.getElementById('laden'), { timeout: 60000, polling: 300 });
       await page.evaluate(() => document.querySelector<HTMLElement>('#startdock .los')!.click()); await sleep(1300);
       const zeig = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-zeig]')].filter((e) => e.checkVisibility()).map((e) => e.dataset.leine ?? e.textContent).join('|'));
@@ -3106,12 +3101,6 @@ const TESTS: Record<string, () => Promise<void>> = {
       const fehler = () => page.evaluate(() => [...document.querySelectorAll('#lehrer button')].map((b) => b.textContent).join('|'));
       // Ablegen von der Muring: eingekuppelt, solange sie sinkt, gibt den Fehler mit den Knöpfen
       await page.evaluate(() => (window as any).__hafen.lesson('muring-ab')); await sleep(500);
-      if (probe === '-enno') {
-        ok(!(await zeig()), `${wo}: nichts leuchtet`);
-        await page.evaluate(() => (window as any).__hafen.uebungFehler('Probe')); await sleep(200);
-        ok(/Noch einmal/.test(await fehler()) && !/Ab Schritt/.test(await fehler()), `${wo}: nach einem Fehler nur von vorn (${await fehler()})`);
-        await page.close(); return;
-      }
       ok(await bis('muring') === 'muring', `${wo}: erst leuchtet die Muringleine im Decksplan (${await zeig()})`);
       await page.evaluate(() => document.querySelector<HTMLElement>('.dk-punkt[data-leine=muring]')!.click());
       ok(await bis('los') === 'los', `${wo}: dann ihr Knopf (${await zeig()})`);

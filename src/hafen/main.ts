@@ -540,7 +540,7 @@ function startLesson(l: HarborLesson, showMe = false, exam = false, vorschau = f
 }
 
 /** Ab diesem Schritt neu beginnen: nur mit Pilot, nicht in Prüfung und Vorführung, und erst, wenn ein Schritt geschafft ist */
-const abSchritt = () => (an('enno') && lesson && PILOTS[lesson.id] && !demo.on && !ls.exam && !ls.done && ls.step > 0 ? ls.step + 1 : null);
+const abSchritt = () => (lesson && PILOTS[lesson.id] && !demo.on && !ls.exam && !ls.done && ls.step > 0 ? ls.step + 1 : null);
 /** Der Pilot fährt die geschafften Schritte unsichtbar schnell noch einmal, dann übernimmt man an der Stelle, an der es hakte */
 function abDiesemSchritt() {
   const n = abSchritt(), l = lesson;
@@ -2978,7 +2978,7 @@ function griffKnoepfe(g: Griff): (Element | null)[] {
   return [...(leine !== g.leine ? erst : [g.was === 'tat' ? leinenUI.tat : leinenUI.winsch[g.was === 'dicht' ? 0 : 1]]), leinenUI.reiter.leinen];
 }
 function zeigeGriff() {
-  const g = lesson && an('enno') && !demo.on && !ls.exam && !ls.done && !ls.fail && !einstellen && !lehrer.wartet ? griffJetzt(lesson.id, ls.step, lessonApi()) : null;
+  const g = lesson && !demo.on && !ls.exam && !ls.done && !ls.fail && !einstellen && !lehrer.wartet ? griffJetzt(lesson.id, ls.step, lessonApi()) : null;
   // der Reiter leuchtet nur, solange die andere Tafel offen ist
   const neu = (g ? griffKnoepfe(g) : []).filter((e): e is Element => !!e && !(Object.values(leinenUI.reiter).includes(e as HTMLButtonElement) && e.classList.contains('on')));
   if (neu.length === gezeigt.length && neu.every((e, i) => e === gezeigt[i])) return;
