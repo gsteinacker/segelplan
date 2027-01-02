@@ -22,6 +22,8 @@ export interface BootsOptik {
     schaerfe?: number;
     /** Hecküberhang hinter der Wasserlinie (m); Spiegelbreite als Anteil der größten Breite; Unterkante des Spiegels über Wasser (m) */
     heck?: number; heckbreite?: number; heckhoehe?: number;
+    /** Freibord an Bug und Heck (m) aus Messung oder Riss, sonst Faustregel für den Decksprung */
+    sprung?: [bug: number, heck: number];
     /** Neigung des Spiegels (m): positiv = Deck endet vor der Unterkante, negativ = Deck ragt darüber hinaus */
     spiegel?: number;
   };

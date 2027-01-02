@@ -489,7 +489,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
   }
 
   // ── Nachbarboote ────────────────────────────────────────────────────
-  const fleet = ['contessa32', 'hr352', 'folkeboot', 'cruiser2005', 'motorkreuzer34', 'fellowship28', 'performance36', 'cruiser2022', 'vindo50ketch']
+  const fleet = ['contessa32', 'hr352', 'folkeboot', 'cruiser2005', 'motorkreuzer34', 'fellowship28', 'performance36', 'cruiser2022', 'vindo50ketch', ...(cfg.granit ? ['swede55', 'swede55'] : [])] // in den Schären auch der Schärenkreuzer, doppelt, damit er öfter liegt (in die Boxen passt er mit 16 m selten)
     .map((id) => findBoat(id, HARBOR_BOATS)!).filter((b) => b && b.id !== own.id);
   const neighbors: Neighbor[] = [];
   /** Flagge und Name: an jedem zweiten bis dritten Boot weht eine */

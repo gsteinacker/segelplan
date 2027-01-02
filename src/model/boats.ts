@@ -400,9 +400,9 @@ export const SCHAERENKREUZER: BoatPreset = {
   schalter: 'fels',
   hull: {
     loa: 16.0, lwl: 11.89, beam: 2.97, bwl: 2.65, draft: 2.05, displacement: 8200, ballast: 3400,
-    freeboard: 0.82, keel: 'flossenkiel', kielSehne: 2.4, stern: 'spiegel', clrFromBow: 0.52, hullColor: '#efebde', heckUeberhang: 1.9,
+    freeboard: 0.78, keel: 'flossenkiel', kielSehne: 2.4, stern: 'spiegel', clrFromBow: 0.52, hullColor: '#efebde', heckUeberhang: 1.9,
     // Lagen aus dem Einrichtungsplan bei swedesail.de auf etwa 1 % der Länge genau, Farben nach Fotos von Gamle Swede (Januar 2027)
-    optik: { form: { steven: 1.9, stevenform: 1.35, schaerfe: 0.85, heck: 1.9, heckbreite: 0.26, heckhoehe: 0.68, spiegel: 0.12 },
+    optik: { form: { steven: 1.9, stevenform: 1.35, schaerfe: 0.85, heck: 1.9, heckbreite: 0.26, heckhoehe: 0.68, spiegel: 0.12, sprung: [1.1, 0.79] },
       rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'teak', fenster: 'einzeln', reling: true, plichtTeak: true,
       streifen: '#1d2a4d', streifenLage: [0.08, 0.12], wasserpass: '#1d2a4d', unterwasser: '#1d2a4d', scheuerleiste: 0,
       kajuete: { von: 0.278, schraege: 0.5, hoehe: 0.72, fenster: [[0.345, 0.42, 0.12], [0.42, 0.42, 0.12], [0.48, 0.42, 0.12], [0.567, 0.42, 0.12]], luken: [[0.125, 0.55], [0.325, 0.5], [0.44, 0.5]] },

@@ -9,9 +9,11 @@ export function xFromBow(loa: number, a: number): number {
 
 /** Deckshöhe über Wasser an der Stelle a (Abstand vom Bug) – Decksprung. */
 export function deckHeight(b: BoatPreset, a: number): number {
-  const { loa, freeboard } = b.hull;
+  const { loa, freeboard } = b.hull, sprung = b.hull.optik?.form?.sprung;
   const t = (a / loa - 0.62) / 0.62;
-  return freeboard * (1 + 0.2 * t * t);
+  if (!sprung) return freeboard * (1 + 0.2 * t * t);
+  // gemessen: Parabel vom tiefsten Punkt (62 % der Länge) zu Bug und Heck
+  return t < 0 ? freeboard + (sprung[0] - freeboard) * t * t : freeboard + (sprung[1] - freeboard) * (t / 0.613) ** 2;
 }
 
 /** Breite eines Badehecks an der Plattform (Anteil der größten Breite), geschätzt nach dem Luftbild einer Sunbeam 40 */

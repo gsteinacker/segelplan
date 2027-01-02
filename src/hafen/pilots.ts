@@ -311,7 +311,8 @@ export const PILOTS: Record<string, Pilot> = {
     const m = a.mooring, z = a.harbor.tasks.box.zone!;
     if (!mem.c) { mem.c = true; m.command('vor-bb', 'fest'); m.command('vor-stb', 'fest'); }
     // Langkieler: erst voraus Raum holen und den Bug vorhalten – der Radeffekt dreht beim Anfahren achteraus zurück
-    if (weit(a, mem) && !mem.vor) {
+    // nicht mit 16 m (Swede 55): Vor ihr liegt die Kaimauer, und mit Saildrive braucht sie keinen Vorhalt
+    if (weit(a, mem) && !mem.vor && a.p.loa < 14) {
       mem.x0 ??= a.sim.x;
       if (a.sim.x < mem.x0 - (klein(a, mem) ? 4.2 : 4.7)) mem.vor = true;
       else return { throttle: 0.52, rudder: clamp(3 * wrap(Math.PI + rad(klein(a, mem) ? 24 : 22.3) * a.p.hand - a.sim.psi) - 6 * a.sim.r, R) };

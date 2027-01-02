@@ -160,9 +160,6 @@ export function gehtNicht(l: HarborLesson, b: BoatPreset): string | null {
   if (l.setup.sails && b.motor) return 'Nur mit einem Segelboot';
   if (l.id === 'radeffekt' && b.hull.saildrive) return 'Nicht mit Saildrive: Der Radeffekt ist kaum zu spüren';
   if (l.strahl && b.hull.doppelruder) return 'Nicht mit Doppelruder: Der Schraubenstrahl trifft die Ruder nicht';
-  // Swede 55: Die Vorführungen kommen mit 16 m Länge nicht zum Ziel (scripts/hafen-lektionen.ts, 2027-01-02)
-  if (l.id === 'box-rueckwaerts' && b.hull.loa > 14) return 'Nicht mit über 14 m Länge: Die Box ist zu kurz';
-  if (l.id === 'wenden-dalben' && b.hull.loa > 14) return 'Nicht mit über 14 m Länge: Zwischen den Dalben ist zu wenig Platz zum Drehen';
   return null;
 }
 /** Saildrive mit unter 3,5 kW je Tonne (Hanse 342, X-35): kommt bei 10 kn auflandig nicht sauber vom Kai (Modell) */
@@ -806,7 +803,8 @@ export const HARBOR_LESSONS: HarborLesson[] = [
     intro: (a) => `Zu eng für einen Drehkreis (die ${a.boat.name} braucht gut ${Math.round(a.p.loa * 1.2)} m)? Dann dreht man an einer Leine: Die Vorleine auf Slip um einen Dalben, wenig Gas voraus und Ruder zum Dalben – das Boot läuft im Kreis um ihn herum, der Radius ist kaum länger als die Leine.`,
     setup: {
       task: 'frei', crew: 2, wind: { kn: 4, fromDeg: 270, gust: 0.1 }, throttle: 0.2,
-      start: (_h, b) => { const s = initialState(TURN_PILE.x + b.hull.beam / 2 + 0.9, TURN_PILE.y - 1.6 * b.hull.loa, Math.PI / 2); s.u = 0.4; s.throttle = 0.2; return s; },
+      // Anlauf 1,6 Bootslängen vor dem Dalben, das Heck aber frei von der Südmauer (y = -60; die Swede 55 stünde sonst darin)
+      start: (_h, b) => { const s = initialState(TURN_PILE.x + b.hull.beam / 2 + 0.9, Math.max(TURN_PILE.y - 1.6 * b.hull.loa, -58.5 + b.hull.loa / 2), Math.PI / 2); s.u = 0.4; s.throttle = 0.2; return s; },
     },
     steps: [
       {
