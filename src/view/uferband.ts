@@ -48,9 +48,15 @@ export function buildUferband(umrisse: P[][], gelaende: (x: number, y: number) =
       wand.push(x, -1.5, -y, x, oben, -y);
     });
     const R = REIHEN.length, n = p.length;
+    /** Dreieck im Grundriss gleich herum wie die Uferlinie und nicht entartet */
+    const richtig = (i: number, j: number, k: number) => {
+      const ax = pos[i * 3], ay = -pos[i * 3 + 2], bx = pos[j * 3], by = -pos[j * 3 + 2], cx = pos[k * 3], cy = -pos[k * 3 + 2];
+      return ((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) * dreh > 1e-4;
+    };
     for (let i = 0; i < n; i++) {
       const a = start + i * R, b = start + ((i + 1) % n) * R;
-      for (let r = 0; r < R - 1; r++) idx.push(a + r, b + r, a + r + 1, b + r, b + r + 1, a + r + 1);
+      // In engen Buchten kreuzen sich die Reihen benachbarter Punkte: Die umgeklappten Vierecke ragten als dunkle Splitter aus dem Fels
+      for (let r = 0; r < R - 1; r++) for (const t of [[a + r, b + r, a + r + 1], [b + r, b + r + 1, a + r + 1]]) if (richtig(t[0], t[1], t[2])) idx.push(...t);
       const wa = wStart + i * 2, wb = wStart + ((i + 1) % n) * 2;
       wandIdx.push(wa, wb, wa + 1, wb, wb + 1, wa + 1);
     }
