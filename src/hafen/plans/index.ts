@@ -1093,6 +1093,12 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
   },
   {
     id: 'gullholmen', name: 'Gullholmen', land: 'SE', schalter: 'fels', laden: () => import('./gullholmen.json'), naturufer: true, granit: true, ferienhaeuser: 'dorf', geschosse: [1, 2], dunst: 0.0005, flaggen: SE_FLOTTE,
+    // wie Käringön: weiße Holzhäuser, dazwischen gelbe und falunrote; Anteile geschätzt
+    hausfarben: [['#f2f0ea', '#8e3a2c'], ['#f2f0ea', '#3d3f42'], ['#efe9d8', '#9a4030'], ['#e9d38f', '#8e3a2c'], ['#8a2f24', '#3d3f42'], ['#dfe4e6', '#3d3f42'], ['#f2f0ea', '#9a4030'], ['#f4f1e6', '#5a5650']],
+    // Gullholmens kyrka (1799, Turm 1904): weiße Holzkirche mit roten Ziegeln, Westturm mit kupfergrüner, schlanker Spitze (Bebyggelseregistret, gelesen 2027-01-02);
+    // Lage und Grundriss aus OpenStreetMap, Höhen geschätzt
+    wahrzeichen: [{ art: 'kirchturm', x: -177.3, y: 37.4, psiDeg: 19.5, b: 4.5, h: 12, helm: 12, dach: '#6f9c86', wand: '#f2f0ea', laterne: true }],
+    einzelhaus: [{ x: -163, y: 41.5, r: 6, wand: '#f2f0ea', dach: '#a8442f', h: 10, teile: [[[-175.5, 42.7], [-155.1, 49.9], [-151.8, 40.5], [-172.1, 33.3]]] }],
     start: { x: 0, y: -650, psiDeg: 90 },
     box: [-50, -240], boxText: 'an den Stegen im Gästehafen',
     quay: [-50, 0], quayText: 'am Kai im Sund',
