@@ -2254,6 +2254,14 @@ const TESTS: Record<string, () => Promise<void>> = {
     ok(nach.wahl === 'motorkreuzer34' && nach.an.join() === 'motorkreuzer34' && nach.boote.join() === vor.boote.join() && nach.offen && Math.abs(nach.oben - oben) < 3, `Antippen wählt, Reihe und Seite bleiben stehen (${JSON.stringify(nach)})`);
     await page.evaluate(() => document.querySelector<HTMLElement>('.sb-bootreihe')!.previousElementSibling!.querySelector('button')!.click());
     ok(await page.evaluate(() => document.getElementById('startbild')!.dataset.seite === 'boote' && !!document.querySelector('#startbild [data-boot=motorkreuzer34].an')), '„Alle“ zeigt alle Boote mit der neuen Wahl');
+    await page.evaluate(() => document.querySelector<HTMLElement>('#startbild .sb-zurueck')!.click()); await sleep(300);
+    const mehr = await page.evaluate(() => [...document.querySelectorAll('.sb-reihe:not(.sb-neues)')].map((r) => r.lastElementChild?.hasAttribute('data-mehr') ? 1 : 0).join(''));
+    ok(mehr === '1111', `Reihen enden mit einer Mehr-Kachel (${mehr})`);
+    const vorher = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.sb-toerns [data-toern]')].map((k) => k.dataset.toern).join());
+    await page.evaluate(() => document.querySelector<HTMLElement>('.sb-toerns [data-mehr]')!.click());
+    ok(await page.evaluate((v) => [...document.querySelectorAll<HTMLElement>('.sb-toerns [data-toern]')].map((k) => k.dataset.toern).join() !== v && !!document.querySelector('.sb-toerns > :last-child[data-mehr]'), vorher), '„Andere zeigen“ mischt die Törns neu');
+    await page.evaluate(() => document.querySelector<HTMLElement>('.sb-bootreihe [data-mehr]')!.click());
+    ok(await page.evaluate(() => document.getElementById('startbild')!.dataset.seite === 'boote'), 'Mehr-Kachel „Alle Boote“ führt zur Bootsseite');
     ok(!errors.length, `keine Fehler (${errors.join('; ')})`);
     await ctx.close();
   },

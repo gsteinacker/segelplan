@@ -162,7 +162,11 @@ body.startbild-offen #startdock { visibility: hidden; }
   .sb-bootbild, .sb-grosskarte { margin: 0; width: 100%; border-radius: 18px; }
 }
 @media (min-width: 1000px) {
-  .sb-reviere { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .sb-reviere { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #startbild .sb-revier { height: 220px; }
+  /* Reihen: höchstens fünf ganz, die sechste angeschnitten */
+  .sb-inhalt { container-type: inline-size; }
+  #startbild .sb-reihe:not(.sb-neues) { grid-auto-columns: max(200px, calc((100cqw - 50px) / 5.35)); }
   .sb-revierseite, .sb-bootseite { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
   .sb-grosskarte { position: sticky; top: 70px; height: calc(100dvh - 100px); }
   .sb-bootbild { height: min(560px, calc(100dvh - 120px)); }
@@ -326,9 +330,27 @@ body:not(.nacht) #startbild .sb-neu .sb-weiter { color: var(--gold); }
 body:not(.nacht) #startbild .sb-schule { background: #fff; color: #12303f; box-shadow: 0 2px 10px rgba(18, 48, 63, .1); }
 body:not(.nacht) #startbild .sb-wer b { color: #13263a; }
 body:not(.nacht) #startbild :is(.sb-wer small, .sb-app small) { color: #4d6675; }
+/* Häfen und Törns in den Reihen: Text unter dem Bild wie bei den Revieren, damit das Foto frei bleibt */
+#startbild .sb-reihe .sb-k.toern { display: flex; flex-direction: column; justify-content: flex-start; height: auto; background: var(--sb-flaeche); }
+.sb-reihe .sb-k.toern > img { position: static; display: block; flex: none; height: auto; aspect-ratio: 16 / 10; }
+.sb-reihe .sb-k.toern .sb-schatten { display: none; }
+.sb-reihe .sb-k.toern .sb-text { position: static; margin: 7px 11px 9px 13px; }
+body:not(.nacht) #startbild .sb-reihe .sb-k.toern { color: inherit; box-shadow: 0 1px 3px rgba(18, 48, 63, .18), 0 6px 18px rgba(18, 48, 63, .1); }
+body:not(.nacht) #startbild .sb-reihe .sb-k.toern small { color: var(--sb-leise); }
+/* „Mehr“ am Ende einer Reihe */
+#startbild .sb-k.sb-mehrk { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; height: auto; min-height: 132px; background: rgba(51, 225, 255, .1); border: 1.5px solid rgba(51, 225, 255, .35); color: inherit; text-align: center; cursor: pointer; }
+.sb-mehrk-zeichen { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--acc); color: #06202c; font-size: 28px; line-height: 1; }
+.sb-mehrk-zeichen svg { width: 22px; height: 22px; }
+#startbild .sb-mehrk .sb-text { position: static; }
+#startbild .sb-mehrk .sb-text b { font-size: 16px; }
+body:not(.nacht) #startbild .sb-k.sb-mehrk { background: rgba(7, 96, 122, .07); border-color: rgba(7, 96, 122, .3); color: inherit; }
+body:not(.nacht) #startbild .sb-mehrk small { color: var(--sb-leise); }
+body:not(.nacht) .sb-mehrk-zeichen { background: var(--sb-link); color: #fff; }
+@media (hover: hover) { #startbild .sb-k.sb-mehrk:hover { border-color: var(--acc); } body:not(.nacht) #startbild .sb-k.sb-mehrk:hover { border-color: var(--sb-link); } }
 body:not(.nacht) #startbild .sb-app { background: #eef5f7; border-color: #cfe0e7; }
 body:not(.nacht) #startbild .sb-spende { background: #fff; border: 2px solid var(--gold); color: #13263a; }
 body:not(.nacht) #startbild .sb-spende:hover { background: #fff8dc; }
 @media (hover: hover) { body:not(.nacht) #startbild .sb-app:hover { background: #dcf0f6; } }
 /* Dein Boot */
 .sb-bootreihe { align-items: start; padding-top: 3px; }
+.sb-bootreihe > .sb-mehrk { align-self: stretch; }

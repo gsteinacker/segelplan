@@ -115,6 +115,11 @@ export function startbild(o: Opt): Startbild {
   let aufgabenAngebot = zieheAufgabe(10);
 
   const knopf = (cls: string, f: () => void, ...inhalt: (Node | string | null)[]) => { const b = el('button', { type: 'button', class: cls }, ...inhalt); b.addEventListener('click', f); return b; };
+  /** letzte Kachel einer Reihe: wer bis ans Ende wischt, findet hier den Weg weiter */
+  const mehrKachel = (titel: string, unter: string, f: () => void, mischt = false) => {
+    const b = knopf('sb-k sb-mehrk', f, el('span', { class: 'sb-mehrk-zeichen', 'aria-hidden': 'true' }, mischt ? zeichen('mischen') : '›'), el('span', { class: 'sb-text' }, el('b', {}, titel), el('small', {}, unter)));
+    b.dataset.mehr = ''; return b;
+  };
   function kachel(p: { bild?: string; titel: string; unter: string; marke?: string; an?: boolean; zeit?: Zeit; cls?: string; daten?: Record<string, string> }, f: () => void) {
     const b = knopf(`sb-k ${p.cls ?? ''}${p.an ? ' an' : ''}${p.zeit === 'nacht' ? ' dunkel' : p.zeit === 'abend' ? ' abend' : ''}`, f,
       p.bild ? el('img', { src: p.bild, alt: '', loading: 'lazy', decoding: 'async' }) : null, el('span', { class: 'sb-schatten' }),
@@ -261,7 +266,7 @@ export function startbild(o: Opt): Startbild {
   let bootsFolge: string[] = [];
   function bootBereich(): Node[] {
     if (!bootsFolge.includes(L.wahl.boot)) bootsFolge = [...new Set([L.wahl.boot, ...START_BOOTE])].slice(0, 8);
-    const reihe = el('div', { class: 'sb-reihe sb-bootreihe' }, ...bootsFolge.map((id) => bootKachel(findBoat(id, HARBOR_BOATS)!, () => waehle(id))));
+    const reihe = el('div', { class: 'sb-reihe sb-bootreihe' }, ...bootsFolge.map((id) => bootKachel(findBoat(id, HARBOR_BOATS)!, () => waehle(id))), mehrKachel(`Alle ${HARBOR_BOATS.length} Boote`, 'mit Maßen und Fahrverhalten', () => gehe({ art: 'boote' })));
     // neu zeichnen: Nicht jede Übung geht mit jedem Boot. Rollstand und Fokus bleiben
     const waehle = (id: string) => {
       const oben = root.scrollTop, links = reihe.scrollLeft;
@@ -290,11 +295,11 @@ export function startbild(o: Opt): Startbild {
     const ennoWeiter = l ? weiter : null, hafenWeiter = l ? null : weiter;
     // Üben in echten Häfen: Aufgaben aus dem Vorrat, gemischt wie die Törns
     const haefen = el('div', { class: 'sb-reihe sb-hafenreihe' });
-    const fuelleHaefen = () => haefen.replaceChildren(...(hafenWeiter ? [hafenWeiter] : []), ...aufgabenAngebot.map((t) => kachel({ bild: HAFENBILD[t.hafen], titel: t.titel, unter: toernZeile(t), marke: 'Im Hafen', zeit: t.zeit, cls: 'toern', daten: { toern: t.titel } }, () => fahre(toernWahl(t)))));
+    const fuelleHaefen = () => { haefen.replaceChildren(...(hafenWeiter ? [hafenWeiter] : []), ...aufgabenAngebot.map((t) => kachel({ bild: HAFENBILD[t.hafen], titel: t.titel, unter: toernZeile(t), marke: 'Im Hafen', zeit: t.zeit, cls: 'toern', daten: { toern: t.titel } }, () => fahre(toernWahl(t)))), mehrKachel('Andere zeigen', 'neu gemischt', () => { aufgabenAngebot = zieheAufgabe(10); fuelleHaefen(); haefen.scrollLeft = 0; }, true)); };
     fuelleHaefen();
     const mischeHaefen = knopf('sb-mischen', () => { aufgabenAngebot = zieheAufgabe(10); fuelleHaefen(); }, zeichen('mischen'), 'Neu mischen');
     const toerns = el('div', { class: 'sb-reihe sb-toerns' });
-    const fuelle = () => toerns.replaceChildren(...toernAngebot.map((t) => kachel({ bild: HAFENBILD[t.hafen], titel: t.titel, unter: toernZeile(t), marke: 'Törn', zeit: t.zeit, cls: 'toern', daten: { toern: t.titel } }, () => fahre(toernWahl(t)))));
+    const fuelle = () => { toerns.replaceChildren(...toernAngebot.map((t) => kachel({ bild: HAFENBILD[t.hafen], titel: t.titel, unter: toernZeile(t), marke: 'Törn', zeit: t.zeit, cls: 'toern', daten: { toern: t.titel } }, () => fahre(toernWahl(t)))), mehrKachel('Andere zeigen', 'neu gemischt', () => { toernAngebot = zieheToern(8); fuelle(); toerns.scrollLeft = 0; }, true)); };
     fuelle();
     const mischen = knopf('sb-mischen', () => { toernAngebot = zieheToern(8); fuelle(); }, zeichen('mischen'), 'Neu mischen');
     const alleUeb = knopf('sb-mehr', () => gehe({ art: 'themen' }), 'Alle ›'); alleUeb.setAttribute('aria-label', 'Alle Übungen mit Enno');
@@ -305,7 +310,7 @@ export function startbild(o: Opt): Startbild {
       el('div', { class: 'sb-plaetze' }, ...ERFUNDEN.map(([id, name]) => { const b = knopf(`sb-platz${warHafen && L.stand().hafen === id ? ' an' : ''}`, () => fahre({ hafen: id, modus: 'frei', lektion: null }), id === 'uebung' ? 'Übungshafen' : name.replace(/^.*– /, '')); b.dataset.platz = id; return b; })));
     const { feld, gefunden, rest } = suchFeld(
       ...neuBereich(),
-      ennoKopf, el('div', { class: 'sb-reihe sb-uebreihe' }, ...(ennoWeiter ? [ennoWeiter] : []), ...(fertig.size ? [] : [erste]), ...ennoKacheln),
+      ennoKopf, el('div', { class: 'sb-reihe sb-uebreihe' }, ...(ennoWeiter ? [ennoWeiter] : []), ...(fertig.size ? [] : [erste]), ...ennoKacheln, mehrKachel(`Alle ${HARBOR_LESSONS.length} Übungen`, 'nach Themen', () => gehe({ art: 'themen' }))),
       ...bootBereich(),
       ueber('Üben in echten Häfen', mischeHaefen), haefen,
       ueber('Törns', mischen), toerns,
