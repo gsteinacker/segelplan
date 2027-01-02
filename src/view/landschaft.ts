@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { baueFelsband, baueUferfels, UFER_SCHRITT, type Felspunkt, type Uferpunkt } from './uferfels';
-import { baueBildbaeume } from './baumbild';
+import { baueBildbaeume, type Bildbaum } from './baumbild';
 import { buildPalmen } from './palmen';
 import { buildAgaven, buildBluehend, buildSchafe } from './kuestenleben';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -318,11 +318,24 @@ export function buildLandschaft(h: Harbor): Landschaft {
   }
   const hoechstens = (bd && h.kueste ? 6500 : pinien ? 4800 : bd && (!h.pflaster || h.gastro) /* kleiner Vorplatz statt Altstadt: Der Wald ringsum bleibt voll */ ? 4500 : 2500) - hochwald.length;
   if (h.kuehe) { const frei = baeume.filter((t) => !beweidet(h, t.x, t.y, 24)); baeume.splice(0, baeume.length, ...frei); }
-  // Schären: Gebüsch (Wacholder, Heckenrosen) in Gruppen in den Mulden zwischen den Felsen (nach Fotos, Dichte geschätzt)
-  if (h.granit) for (let j = 0; j < ny; j += 2) for (let i = 0; i < nx; i += 2) {
-    const k = j * nx + i, x = b.x0 + (i + 0.5) * zelle, y = b.y0 + (j + 0.5) * zelle;
-    if (!land[k] || haus[k] || dWasser[k] < 4 || dHaus[k] < 5 || dHafen[k] < 8 || rauschen(x / 30 + 3, y / 30) < 0.5 || hash(x * 1.7, y * 2.3) > 0.22) continue;
-    baeume.push({ x: x + (hash(y, x) - 0.5) * zelle, y: y + (hash(x, y) - 0.5) * zelle, z: LAND_TOP + huegel[k] - 0.1, s: 0, t: hash(y * 3, x) });
+  // Schären: Gebüsch in Gruppen zwischen den Felsen (nach Fotos aus Bohuslän, Mischung und Dichte geschätzt): dunkler, breiter Wacholder,
+  // Heckenrosen und Schlehen in hellerem Grün, einzelne kleine Ebereschen und Birken dazwischen; eigene Tafeln mit Laub statt der Kiefern
+  const gebuesch: Bildbaum[] = [];
+  if (h.granit) for (let j = 0; j < ny; j += 3) for (let i = 0; i < nx; i += 3) {
+    const k = j * nx + i, x0 = b.x0 + (i + 0.5) * zelle, y0 = b.y0 + (j + 0.5) * zelle;
+    if (!land[k] || haus[k] || dWasser[k] < 4 || dHaus[k] < 5 || dHafen[k] < 8 || rauschen(x0 / 30 + 3, y0 / 30) < 0.52 || hash(x0 * 1.7, y0 * 2.3) > 0.3) continue;
+    // in Mulden und Spalten, nicht auf den Kuppen
+    const rings = [[6, 0], [-6, 0], [0, 6], [0, -6]].map(([u, v]) => { const q = bodenAn(x0 + u, y0 + v); return q < 0 ? huegel[k] : huegel[q]; });
+    if (huegel[k] > rings.reduce((a, q) => a + q, 0) / 4 + 0.15) continue;
+    const n = 3 + Math.floor(hash(y0 * 1.3, x0) * 5);
+    for (let q = 0; q < n; q++) {
+      const w = hash(x0 + q, y0 * 2) * 6.283, r = q ? 0.8 + hash(y0 + q * 3, x0) * 1.6 : 0, x = x0 + Math.cos(w) * r, y = y0 + Math.sin(w) * r, kk = bodenAn(x, y);
+      if (kk < 0 || !land[kk] || haus[kk] || dWasser[kk] < 3) continue;
+      const t = hash(x * 2.1, y * 1.7), art = hash(y * 3.7, x * 0.9), z = (boden ? boden(x, y) : LAND_TOP + huegel[kk]) - 0.08, farbe = new THREE.Color();
+      if (art < 0.4) { farbe.setHSL(0.33 + t * 0.05, 0.3, 0.11 + t * 0.04); gebuesch.push({ x, y, z, t, strauch: true, form: 3, farbe, hoch: 0.9 + t * 0.6, breit: 1.6 + t * 1.0 }); }
+      else if (art < 0.9) { farbe.setHSL(0.25 + t * 0.05, 0.38, 0.14 + t * 0.05); gebuesch.push({ x, y, z, t, strauch: true, form: 3, farbe, hoch: 1.4 + t * 1.0, breit: 1.8 + t * 1.2 }); }
+      else { farbe.setHSL(0.26 + t * 0.04, 0.36, 0.15 + t * 0.04); gebuesch.push({ x, y, z, t, strauch: false, form: 1, farbe, hoch: 2.8 + t * 1.4, breit: 2.2 + t * 1.0 }); }
+    }
   }
   if (baeume.length > hoechstens) { if (start) { const weit = (t: { x: number; y: number }) => Math.hypot(t.x - start.x, t.y - start.y) * (0.55 + 0.9 * hash(t.x * 7, t.y * 3)); baeume.sort((p, q) => weit(p) - weit(q)); } baeume.length = hoechstens; }
   baeume.push(...hochwald);
@@ -339,7 +352,6 @@ export function buildLandschaft(h: Harbor): Landschaft {
   if (gepflanzt.length) group.add(baueBildbaeume(gepflanzt, sued));
   if (baeume.length) group.add(baueBildbaeume(baeume.map((t) => {
     const hoch = t.s ? 5 + t.s * 5 : 1.8 + t.t, r = t.s ? 1.6 + t.s * 1.6 : 1.1 + t.t * 0.5, strauch = t.s < 0.12, farbe = new THREE.Color(), ort = { x: t.x, y: t.y, z: t.z - 0.25, t: t.t, strauch };
-    if (h.granit && strauch) { farbe.setHSL(0.24 + t.t * 0.08, 0.4, 0.14 + t.t * 0.06); return { ...ort, farbe, hoch: 0.9 + t.t * 0.7, breit: 1.6 + t.t * 1.2 }; }
     if (h.granit && !strauch) {
       const form = t.t < 0.5 ? 0 : 1;
       farbe.setHSL(0.3 + t.t * 0.03, 0.32, 0.12 + t.t * 0.05);
@@ -354,6 +366,7 @@ export function buildLandschaft(h: Harbor): Landschaft {
     if (sued) farbe.setHSL(0.235 + t.t * 0.06, 0.48, 0.155 + t.t * 0.055); else farbe.setHSL(0.24 + t.t * 0.07, 0.45, t.t > 0.8 ? 0.17 : 0.24 + t.s * 0.05);
     return { ...ort, farbe, hoch: strauch ? hoch * 1.5 : hoch * 1.12, breit: strauch ? r * 2.3 : r * 2.9 };
   }), sued));
+  if (gebuesch.length) group.add(baueBildbaeume(gebuesch));
   // Teiche: stehendes Wasser, kleine mit Entengrütze (nach Fotos vom Dorfteich)
   const teichNetze: THREE.BufferGeometry[] = [];
   teiche.forEach((p, n) => {
