@@ -35,6 +35,8 @@ export interface Water {
     uStufeZeige: { value: THREE.Vector3 };
     /** kurze Wellen als Bild, erst mit „Normal“ oder „Hoch“ gerechnet */
     tWellen: { value: THREE.Texture | null };
+    /** Hier (m vom Boot) wird das Wasser durchsichtig: Anfang und Ende */
+    uRand: { value: THREE.Vector2 };
   };
   /** Gerstner-Wellen (nur lange, die kurzen aus einem Wellenbild) und Himmelsspiegelung ein- oder ausschalten (Stufe „einfach“ = aus) */
   setFotoreal: (an: boolean) => void;
@@ -157,6 +159,9 @@ export function makeWater(): Water {
   const setWeite = (weit: boolean) => {
     for (let i = 0; i < netz.length; i++) (ort.array as Float32Array)[i] = netz[i] * (weit && i % 3 !== 1 && Math.abs(netz[i]) > 299 ? 7 : 1);
     ort.needsUpdate = true; geo.computeBoundingSphere();
+    // mit weitem Wasser später ausblenden: Sonst endet das Spiegelbild 300 m vor dem Boot an einer Kante. Nicht bis ans Ende des Netzes: Ab 1 km
+    // reicht die Tiefengenauigkeit (Nahebene 0,1 m) nicht mehr für Wasser vor dem Ufer, die Häuser dort flackerten
+    if (weit) uniforms.uRand.value.set(600, 900); else uniforms.uRand.value.set(200, 290);
   };
   const uniforms: Water['uniforms'] = {
     uTime: { value: 0 },
@@ -180,6 +185,7 @@ export function makeWater(): Water {
     uStufeMass: { value: new THREE.Vector2() },
     uStufeZeige: { value: new THREE.Vector3(1, 1, 1) },
     tWellen: { value: null },
+    uRand: { value: new THREE.Vector2(200, 290) },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -249,10 +255,12 @@ export function makeWater(): Water {
         vWorld = w.xyz;
         vDist = length(position.xz);
         gl_Position = projectionMatrix * viewMatrix * w;
+        // Weiter draußen etwas zurück in der Tiefe (bei 600 m knapp 2 m): Die Tiefengenauigkeit reicht dort nicht, flaches Ufer und die Häuser darauf flackerten sonst durchs Wasser
+        gl_Position.z += 1e-6 * smoothstep(300.0, 600.0, length(w.xyz - cameraPosition)) * gl_Position.w;
       }
     `,
     fragmentShader: /* glsl */ `
-      uniform vec3 uSun; uniform vec4 uLampe; uniform vec3 uLampeNach; uniform float uOpacity; uniform float uTime; uniform vec2 uFlow; uniform vec2 uWind; uniform vec2 uDrift;
+      uniform vec3 uSun; uniform vec4 uLampe; uniform vec3 uLampeNach; uniform float uOpacity; uniform vec2 uRand; uniform float uTime; uniform vec2 uFlow; uniform vec2 uWind; uniform vec2 uDrift;
       varying vec3 vWorld; varying vec3 vNormal; varying float vDist; varying float vJac;
       #ifdef SCHWELL
         ${SCHWELL_GLSL}
@@ -358,8 +366,12 @@ export function makeWater(): Water {
         #ifdef SPIEGEL
           // Spiegelbild der Szene, mit den Wellennormalen verzerrt; je weiter weg, desto ruhiger
           vec4 sp = uSpiegelMat * vec4(vWorld.x, 0.0, vWorld.z, 1.0);
-          sp.xy += n.xz * 0.06 * sp.w;
-          vec3 spiegel = texture2DProj(tSpiegel, sp).rgb;
+          // In der Ferne unverzerrt und leicht weichgezeichnet: Dort ist ein Haus nur wenige Bildpunkte groß und sprang sonst bei jeder Bewegung von Bild zu Bild
+          float spFern = smoothstep(150.0, 500.0, length(cameraPosition - vWorld));
+          sp.xy += n.xz * 0.06 * sp.w * (1.0 - spFern);
+          vec2 spUv = sp.xy / sp.w, spD = vec2(0.004, 0.006) * spFern;
+          vec3 spiegel = (texture2D(tSpiegel, spUv).rgb * 2.0 + texture2D(tSpiegel, spUv + spD).rgb + texture2D(tSpiegel, spUv - spD).rgb
+            + texture2D(tSpiegel, spUv + vec2(spD.x, -spD.y)).rgb + texture2D(tSpiegel, spUv - vec2(spD.x, -spD.y)).rgb) / 6.0;
         #else
           vec3 spiegel = himmel(normalize(R), normalize(uSun), uDrift);
         #endif
@@ -422,7 +434,7 @@ export function makeWater(): Water {
         float grid = (1.0 - smoothstep(0.0, 0.02, min(g.x, g.y))) * 0.06 * (1.0 - smoothstep(10.0, 40.0, vDist));
         col += grid * TAGLICHT;
         float alpha = mix(uOpacity, 0.97, fres);
-        alpha *= 1.0 - smoothstep(200.0, 290.0, vDist);
+        alpha *= 1.0 - smoothstep(uRand.x, uRand.y, vDist);
         gl_FragColor = vec4(col, alpha);
         #include <colorspace_fragment>
       }
