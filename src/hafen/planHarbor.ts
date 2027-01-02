@@ -669,9 +669,11 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
     };
     available.push('ankern', 'ankerauf');
   }
-  if (cfg.felsplatz) {
-    // Start gut fünf Bootslängen vor der Stelle, auf sie zu
-    const { x, y, psiDeg } = cfg.felsplatz, w = (psiDeg * Math.PI) / 180, ab = 5 * own.hull.loa;
+  // Felsstellen: von Hand eingetragen und vom Import gefunden (ohne Doppelte); die Aufgabe gilt der eingetragenen, sonst der besten
+  const felsplaetze = [...(cfg.felsplatz ? [cfg.felsplatz] : []), ...(D.felsstellen ?? []).filter((f) => (!cfg.felsplatz || Math.hypot(f.x - cfg.felsplatz.x, f.y - cfg.felsplatz.y) > 40) && !neighbors.some((n) => Math.hypot(n.x - f.x, n.y - f.y) < 25 + n.boat.hull.loa / 2))]; // nicht, wo schon ein Boot liegt
+  if (felsplaetze.length) {
+    // Start vor der Stelle, auf sie zu: bis fünf Bootslängen, höchstens 30 m (so weit ist achteraus sicher Wasser)
+    const { x, y, psiDeg } = felsplaetze[0], w = (psiDeg * Math.PI) / 180, ab = Math.min(5 * own.hull.loa, 30);
     tasks.fels = felsAufgabe(x, y, w, own.hull.loa, initialState(x - Math.cos(w) * ab, y - Math.sin(w) * ab, w));
     available.push('fels');
   }
@@ -785,7 +787,7 @@ export function buildPlanHarbor(own: BoatPreset, cfg: PlanConfig, belegung: Bele
       const d = Math.hypot(f.x - w.x, f.y - w.y), k = w.art === 'schaft' && d > 0.1 && d < w.r ? (w.r + 0.3) / d : 1;
       return { ...f, x: w.x + (f.x - w.x) * k, y: w.y + (f.y - w.y) * k, turm: true, z: (w.art === 'gitterturm' && w.licht) || f.z };
     }), laternen, stegleuchten, kartenlampen: () => import('./laternen.json').then((m) => (m.default as Record<string, Kartenlampen>)[D.id]),
-    ...(arme ? { ausleger: holme } : {}), obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung && { ...D.umgebung, ...(cfg.flachdach ? { flach: [...D.umgebung.flach, ...cfg.flachdach] } : {}), ...(D.umgebung.teiche ? { teiche: teicheAnLand(D.umgebung.teiche, D.land, D.bounds).filter((t) => !neighbors.some((n) => pointIn(t, n.x, n.y))) } : {}) }, kueste: cfg.kueste, granit: cfg.granit, ...(cfg.felsplatz ? { felsstellen: [{ x: cfg.felsplatz.x, y: cfg.felsplatz.y, r: 25 }] } : {}), uferbaenke: cfg.uferbaenke, riva: cfg.riva, fern: D.fern, berge: ((BERGE as Record<string, Harbor['berge']>)[cfg.id] ?? (BERGE as Record<string, Harbor['berge']>)[D.id]), naturufer: cfg.naturufer, blocks: [], tasks,
+    ...(arme ? { ausleger: holme } : {}), obstacles, neighbors, piles, buoys: [], points, land, shelters, buildings, umgebung: D.umgebung && { ...D.umgebung, ...(cfg.flachdach ? { flach: [...D.umgebung.flach, ...cfg.flachdach] } : {}), ...(D.umgebung.teiche ? { teiche: teicheAnLand(D.umgebung.teiche, D.land, D.bounds).filter((t) => !neighbors.some((n) => pointIn(t, n.x, n.y))) } : {}) }, kueste: cfg.kueste, granit: cfg.granit, ...(felsplaetze.length ? { felsstellen: felsplaetze.map((f) => ({ x: f.x, y: f.y, r: 25, psiDeg: f.psiDeg })) } : {}), uferbaenke: cfg.uferbaenke, riva: cfg.riva, fern: D.fern, berge: ((BERGE as Record<string, Harbor['berge']>)[cfg.id] ?? (BERGE as Record<string, Harbor['berge']>)[D.id]), naturufer: cfg.naturufer, blocks: [], tasks,
   };
   if (belegung !== 'normal') fuelle(belegung);
   // „Mensch über Bord“ nur, wo draußen genug freies Wasser ist (Rückmeldung des Eigners). Die Übungsboje spielt den Menschen; geborgen meldet main.ts

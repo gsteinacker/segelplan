@@ -15,6 +15,8 @@ import type { Feuer, Haeuser3d, Umgebung, Wahrzeichen } from '../harbor';
 type P = [number, number];
 export interface PlanData {
   id: string; name: string; attribution: string;
+  /** Schären: gefundene Felsstellen zum Festmachen mit dem Bug (scripts/felsstellen.ts), die beste zuerst */
+  felsstellen?: { x: number; y: number; psiDeg: number; wert: number }[];
   origin: { lat: number; lon: number };
   bounds: { x0: number; y0: number; x1: number; y1: number };
   land: P[][];
@@ -1113,7 +1115,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     fairways: [{ line: [[-20, -380], [-20, 0]], w: 170, depth: 5 }],
     anker: { lieger: [[-65, -75], [0, -45]], platz: [-15, -175], r: 28, text: 'zwischen Roparen und Slipestenen' },
     // Westseite von Slipestenen: hier sind Bolzen im Fels (svenskhamnguide.se), davor gut 4 m nach EMODnet (Richtwert)
-    felsplatz: { x: 58, y: -80, psiDeg: 0 },
+    felsplatz: { x: 53, y: -80, psiDeg: 0 },
     hinweis: 'Naturhafen ohne Steg: mit dem Bug an den Fels und Heckanker. Die Tiefen sind Richtwerte, vor Slipestenen reicht ein Flach weit hinaus.',
   },
   {

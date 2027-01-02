@@ -16,7 +16,7 @@ const FARBE = {
   t2: [143, 195, 223], t5: [182, 216, 234], t10: [217, 235, 243], tief: [255, 255, 255],
   land: '#efd998', mole: '#d8cdb0', steg: '#c9b48a', haus: '#cfae6a', rand: '#5e4b26',
   linie: '#4e7fa0', grenze: '#1d4f86', tinte: '#1b1b1b', magenta: '#b0167a',
-  boot: '#e3e6ea', boje: '#ff8a3d', eigen: '#ff3b5c', ziel: '#1f8a3a',
+  boot: '#e3e6ea', boje: '#ff8a3d', eigen: '#ff3b5c', ziel: '#1f8a3a', fels: '#8a3c8a',
   rot: '#d22a1e', gruen: '#1f8a3a', gelb: '#f2c200', sonst: '#1b1b1b',
 } as const;
 const TIEFENLINIEN = [2, 5, 10];
@@ -238,6 +238,21 @@ export function hafenplan(onToggle?: (offen: boolean) => void, opt: PlanOptionen
       belegt.push([tx, y - 6, tx + b, y + 6]);
       c.lineWidth = 2.5; c.strokeStyle = 'rgba(255,255,255,.85)'; c.strokeText(t, tx, y); c.fillStyle = FARBE.tinte; c.fillText(t, tx, y);
     }
+    // Felsstellen (ADR 0051): Pfeil vom Ankerplatz achteraus zum Fels, am Fels ein Haken, dazu „Fels“; wie im Hafenführer vereinfacht
+    for (const f of h.felsstellen ?? []) {
+      if (f.psiDeg === undefined) continue;
+      const w = (f.psiDeg * Math.PI) / 180, ax = f.x - Math.cos(w) * 25, ay = f.y - Math.sin(w) * 25, x = px(f.x), y = py(f.y);
+      c.save(); c.strokeStyle = FARBE.fels; c.fillStyle = FARBE.fels; c.lineWidth = 1.6; c.setLineDash([3, 2]);
+      c.beginPath(); c.moveTo(px(ax), py(ay)); c.lineTo(x, y); c.stroke(); c.setLineDash([]);
+      // Anker am äußeren Ende, Haken (Dreieck) an der Felskante
+      c.translate(px(ax), py(ay)); c.beginPath(); c.moveTo(0, -4); c.lineTo(0, 4); c.moveTo(-3, -2); c.lineTo(3, -2); c.moveTo(-4, 1.5); c.quadraticCurveTo(0, 7, 4, 1.5); c.stroke();
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.translate(x, y); c.rotate(-w); c.beginPath(); c.moveTo(3, 0); c.lineTo(-3, -3); c.lineTo(-3, 3); c.closePath(); c.fill();
+      c.restore();
+      c.font = 'italic 10px system-ui, sans-serif'; c.textBaseline = 'middle';
+      const t = 'Fels', tx = x + 6, ty = y - 8;
+      if (!belegt.some(([u, v, r, z]) => tx < r && tx + 20 > u && ty - 6 < z && ty + 6 > v)) { belegt.push([tx, ty - 6, tx + 20, ty + 6]); c.lineWidth = 2.5; c.strokeStyle = 'rgba(255,255,255,.85)'; c.strokeText(t, tx, ty); c.fillStyle = FARBE.fels; c.fillText(t, tx, ty); }
+    }
     c.textBaseline = 'alphabetic';
     if (zone) {
       c.save(); c.translate(px(zone.x), py(zone.y)); c.rotate(-zone.psi);
@@ -258,6 +273,7 @@ export function hafenplan(onToggle?: (offen: boolean) => void, opt: PlanOptionen
     titel.textContent = opt.titel ? `${opt.titel}: ${h.name}` : h.name;
     fuss.textContent = (h.attribution ? 'Skizze nach OpenStreetMap' : 'Fördeby, erfunden')
       + (g ? `, Tiefen in Metern nach ${ausDybdemodel(g) ? 'Danmarks Dybdemodel 50 m (Geodatastyrelsen)' : ausRws(g) ? 'Rijkswaterstaat' : 'EMODnet'}, im Hafen Richtwert (Modell) · dicke Linie: ${(tiefgang + 0.3).toFixed(1).replace('.', ',')} m, dein Tiefgang + 0,3 m` : ' · überall tief genug')
+      + (h.felsstellen?.some((f) => f.psiDeg !== undefined) ? ' · Fels: mit dem Bug an den Fels, Heckanker achteraus (Stellen nach Gelände geschätzt)' : '')
       + ' · nicht zur Navigation';
     neu = false;
   }

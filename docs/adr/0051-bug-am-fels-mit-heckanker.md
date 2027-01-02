@@ -32,3 +32,9 @@ steifgeholt. Bisher kennt das Hafenkino nur den Buganker, die Muring und feste P
 - Zwei Anker gleichzeitig: Crew, Decksplan und Leinenkasten (ADR 0023) brauchen eine zweite Ankerleine.
 - Tiefen am Fels müssen stimmen (steil, Steine knapp unter Wasser); Quellen je Revier vor dem Bau klären.
 - Neue Aufgaben „Am Fels festmachen“ und „Vom Fels ablegen“, später mit Wind seitlich oder auflandig.
+
+## Nachtrag 2027-01-02: Felsstellen finden und zeigen
+
+Echte Orte bekommen ihre Felsstellen aus dem Import (`scripts/felsstellen.ts`): steiles Ufer nach Lantmäteriet, blanker Fels nach WorldCover, genug Wasser
+davor und achteraus, fern von Häusern und Stegen, geschützt vor West bis Südwest. Von Hand eingetragene Stellen gehen vor. Nur an diesen Stellen gilt das Ufer
+als Fels (Schärenhaken, kein Fender). Der Hafenplan zeigt jede Stelle mit Anker achteraus und Pfeil zum Fels, damit man weiß, wo das geht.

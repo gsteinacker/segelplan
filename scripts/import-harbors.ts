@@ -23,6 +23,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 import { gelaende } from './gelaende';
 import { lantmateriet } from './lantmateriet';
+import { sucheFelsstellen } from './felsstellen';
 import { cropFile, cropFromTiff, ddmSampler, loadCrop, saveCrop } from './ddm50';
 import { schneide } from './osm-auszug';
 import { rwsAusschnitt, rwsSampler, type RwsCrop } from './rws';
@@ -90,6 +91,8 @@ interface Def {
   querung?: { line: P[]; w: number; h: number }[];
   /** Lichtfarbe einer Bake (Knotennummer), wo OpenStreetMap der Farbe des Zeichens widerspricht */
   lichtFarbe?: Record<number, string>;
+  /** Schären: Felsstellen zum Festmachen mit dem Bug suchen (scripts/felsstellen.ts), braucht `fein.lm` */
+  felsstellen?: true;
   /** Stege, die als ein verzweigter Umriss eingetragen sind (Way-Nummer): Mittellinien mit Breite, aus dem Umriss abgelesen – nur an Linien entstehen Liegeplätze */
   mitten?: Record<number, { w: number; line: P[] }[]>;
 }
@@ -127,11 +130,11 @@ const HARBORS: Def[] = [
   { id: 'birkholm', name: 'Birkholm', bbox: [54.9240, 10.4925, 54.9350, 10.5110], harbourDepth: 2.0, ddm: 'suedsee', nurIm: [[-1, -26], [-26, -4], [-6, 44], [4, 41], [24, 27], [27, -4], [14, -35], [6, -34]], ursprung: [54.927250, 10.499250], stadt: 40, fein: { ufer: 12, feuer: 'suedsee' } },
   { id: 'svendborg', name: 'Svendborg', bbox: [55.0470, 10.5985, 55.0650, 10.6260], harbourDepth: 3.0, ddm: 'suedsee', ursprung: [55.053000, 10.611500], stadt: 40, fein: { ufer: 12, feuer: 'suedsee' }, bloecke: true },
   // Bohuslän (Q3b): Höhen aus Lantmäteriet, Tiefen aus EMODnet (Sjöfartsverket gibt seine nicht frei), Hafentiefe Richtwert
-  { id: 'karingon', name: 'Käringön', bbox: [58.1030, 11.3520, 58.1150, 11.3790], harbourDepth: 4.0, /* Gästehafen rund 4 m (orust.se, svalla.se, gelesen 2027-01-01) */ felskueste: true, stadt: 40, fein: { ufer: 4, lm: true }, anschluss: { 1530403377: [-368.1, 172.0], 1530403378: [-368.8, 169.3] } },
+  { id: 'karingon', name: 'Käringön', bbox: [58.1030, 11.3520, 58.1150, 11.3790], harbourDepth: 4.0, /* Gästehafen rund 4 m (orust.se, svalla.se, gelesen 2027-01-01) */ felskueste: true, stadt: 40, fein: { ufer: 4, lm: true }, felsstellen: true, anschluss: { 1530403377: [-368.1, 172.0], 1530403378: [-368.8, 169.3] } },
   // Gästehafen 1,5 bis 3,5 m (orust.se, svalla.se, gelesen 2027-01-02); Richtwert in der Mitte der Spanne
-  { id: 'gullholmen', name: 'Gullholmen', bbox: [58.1720, 11.3900, 58.1860, 11.4200], harbourDepth: 2.8, felskueste: true, stadt: 40, fein: { ufer: 4, lm: true } },
+  { id: 'gullholmen', name: 'Gullholmen', bbox: [58.1720, 11.3900, 58.1860, 11.4200], harbourDepth: 2.8, felskueste: true, stadt: 40, fein: { ufer: 4, lm: true }, felsstellen: true },
   // Naturhafen zwischen Härmanö, Roparen und Slipestenen: Boje der SXK, Bolzen im Fels (svenskhamnguide.se, gelesen 2027-01-02); Tiefe Richtwert
-  { id: 'roparen', name: 'Roparen', bbox: [58.1360, 11.3650, 58.1500, 11.3950], harbourDepth: 5.0, felskueste: true, stadt: 30, fein: { ufer: 4, lm: true } },
+  { id: 'roparen', name: 'Roparen', bbox: [58.1360, 11.3650, 58.1500, 11.3950], harbourDepth: 5.0, felskueste: true, stadt: 30, fein: { ufer: 4, lm: true }, felsstellen: true },
   { id: 'lyoe', name: 'Lyø', bbox: [55.0405, 10.1450, 55.0560, 10.1700], harbourDepth: 2.5, ddm: 'suedsee', ursprung: [55.051750, 10.158000], stadt: 40, fein: { ufer: 12, feuer: 'suedsee' } },
   // innere Bucht vom Durchlass bei Sv. Katarina bis zum Amphitheater; Rohdaten bis zu den Feuern der Einfahrt
   { id: 'pula', name: 'Pula', bbox: [44.8665, 13.8195, 44.8830, 13.8530], harbourDepth: 5.0, bloecke: true, ohne: [8832141, 9425201], holen: [44.862, 13.785, 44.900, 13.855], stadt: 60, fein: { ufer: 12, feuer: 'adria' } },
@@ -1008,6 +1011,14 @@ async function feineHoehen(d: Def, plan: { bounds: { x0: number; y0: number; x1:
   return { x0: B.x0, y0: B.y0, cell, nx, ny, m, ...(h ? { h } : {}) };
 }
 
+/** Felsstellen der Schären aus Gelände (Lantmäteriet), Bodenklassen (WorldCover) und Tiefenraster */
+async function felsstellen(d: Def, plan: any, depth: { x0: number; y0: number; cell: number; nx: number; ny: number; dm: string }) {
+  const B = plan.bounds, { lat, lon } = lageVon(d), box: [number, number, number, number] = [lat(B.y0), lon(B.x0), lat(B.y1), lon(B.x1)];
+  const z = await lantmateriet(box), k = await bodenklassen(box), roh = Buffer.from(depth.dm, 'base64');
+  const tiefe = (x: number, y: number) => { const i = Math.floor((x - depth.x0) / depth.cell), j = Math.floor((y - depth.y0) / depth.cell); return i < 0 || j < 0 || i >= depth.nx || j >= depth.ny ? 0 : roh[j * depth.nx + i] / 10; };
+  return sucheFelsstellen(plan, (x, y) => { const h = z(lat(y), lon(x)); return Number.isNaN(h) ? 0 : h; }, (x, y) => k(lat(y), lon(x)), tiefe);
+}
+
 /** Feuer der Umgebung bis 14 km dazu, soweit man sie vom Wasser im Ausschnitt sieht (Augenhöhe 3 m, Wald 10 m höher als das Gelände) */
 async function mitFernfeuer(d: Def, plan: { bounds: { x0: number; y0: number; x1: number; y1: number }; land: P[][] }, nah: any[]) {
   if (!d.fein?.feuer) return nah;
@@ -1112,7 +1123,7 @@ function bloeckeAus(d: Def, plan: any, raw: any): { bloecke: P[][]; grossbauten?
 const mitReben = async (d: Def) => { const roh = await fetchRaw(d, '-umgebung'); return ANDERADRIA(d) ? { ...roh, elements: [...roh.elements, ...(await rebenRoh()).elements] } : roh; };
 const mitBaeumen = async (d: Def, umgebung: any, bounds: any) => (umgebung && d.baumdecke !== false ? { ...umgebung, baumdecke: await baumdecke(d, bounds) } : umgebung);
 const bodenVon = async (d: Def) => (d.rws ? rwsAusschnitt(d.id, d.bbox, d.rws.netz, !!d.rws.zeeland) : null);
-const nurHoehen = process.argv.includes('--nur-hoehen');
+const nurHoehen = process.argv.includes('--nur-hoehen'), nurFelsstellen = process.argv.includes('--nur-felsstellen');
 const auszug = process.argv.find((a) => a.startsWith('--auszug='))?.slice(9);
 const nurUmgebung = process.argv.includes('--nur-umgebung'), nurFeuer = process.argv.includes('--nur-feuer'), nurZeichen = process.argv.includes('--nur-zeichen'), nurTiefen = process.argv.includes('--nur-tiefen'), nurDetails = process.argv.includes('--nur-details'), nurBloecke = process.argv.includes('--nur-bloecke'), nurBaeume = process.argv.includes('--nur-baeume'), want = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 // Fehlende Rohdaten auf einmal aus einem Länderauszug schneiden, statt Overpass zu fragen (scripts/osm-auszug.ts)
@@ -1136,6 +1147,13 @@ for (const d of HARBORS) {
     const datei = `src/hafen/plans/${d.id}.json`, { depth: _, ...alt } = JSON.parse(readFileSync(datei, 'utf8')), depth = depthGrid(d, alt, null, await bodenVon(d));
     writeFileSync(datei, JSON.stringify({ ...alt, depth }));
     console.log(`${d.name}: Tiefenraster ${depth.nx} × ${depth.ny}, ${depth.source}`);
+    continue;
+  }
+  if (nurFelsstellen) {
+    if (!d.felsstellen) { if (want.length) console.log(`${d.name}: ohne \`felsstellen\`, übersprungen`); continue; }
+    const datei = `src/hafen/plans/${d.id}.json`, alt = JSON.parse(readFileSync(datei, 'utf8')), f = await felsstellen(d, alt, alt.depth);
+    writeFileSync(datei, JSON.stringify({ ...alt, felsstellen: f }));
+    console.log(`${d.name}: ${f.length} Felsstellen ${f.map((q) => `${q.x}/${q.y} (${q.wert})`).join(', ')}`);
     continue;
   }
   if (nurHoehen) {
@@ -1190,7 +1208,7 @@ for (const d of HARBORS) {
     continue;
   }
   const profile = await fetchDepth(d), depth = depthGrid(d, plan, profile, await bodenVon(d));
-  writeFileSync(`src/hafen/plans/${d.id}.json`, JSON.stringify({ ...plan, ...(d.bloecke ? bloeckeAus(d, plan, await fetchRaw(d, '-bloecke')) : {}), ...(d.fein ? { feuer: await mitFernfeuer(d, plan, plan.feuer), hoehen: await feineHoehen(d, plan), fern: await fernufer(d, plan) } : d.stadt ? { hoehen: hoehenGrid(d, plan, profile) } : {}), umgebung: await mitBaeumen(d, umgebung, plan.bounds), depth }));
+  writeFileSync(`src/hafen/plans/${d.id}.json`, JSON.stringify({ ...plan, ...(d.bloecke ? bloeckeAus(d, plan, await fetchRaw(d, '-bloecke')) : {}), ...(d.fein ? { feuer: await mitFernfeuer(d, plan, plan.feuer), hoehen: await feineHoehen(d, plan), fern: await fernufer(d, plan) } : d.stadt ? { hoehen: hoehenGrid(d, plan, profile) } : {}), umgebung: await mitBaeumen(d, umgebung, plan.bounds), depth, ...(d.felsstellen ? { felsstellen: await felsstellen(d, plan, depth) } : {}) }));
   const n = (k: keyof typeof plan) => (Array.isArray(plan[k]) ? (plan[k] as unknown[]).length : 0);
   console.log(`${d.name}: ${Math.round(plan.bounds.x1 - plan.bounds.x0)} × ${Math.round(plan.bounds.y1 - plan.bounds.y0)} m, Land ${n('land')}, Molen ${n('moles')}, Stege ${n('piers')}, Gebäude ${n('buildings')}, Seezeichen ${n('marks')}, Dalben ${n('piles')}, Tiefenraster ${depth.nx} × ${depth.ny}`);
 }

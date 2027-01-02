@@ -418,7 +418,7 @@ export interface Harbor {
   /** Mittelmeerküste, nur fürs Bild: Kalkfelsen am unbebauten Ufer; „pinien“: dazu Wald bis ans Wasser, auch wo OpenStreetMap nichts verzeichnet */
   kueste?: 'fels' | 'pinien';
   /** Felsufer in einem echten Hafen: Kreise (m), in denen das Ufer Fels ist, mit Schärenhaken statt Pollern und ohne Fender (ADR 0051) */
-  felsstellen?: { x: number; y: number; r: number }[];
+  felsstellen?: { x: number; y: number; r: number; /** Kurs auf den Fels zu (Grad); für die Karte */ psiDeg?: number }[];
   /** Schären: Boden aus Granit, glatte Felsplatten am Ufer statt Sand und Schilf (ADR 0051) */
   granit?: true;
   windraeder?: Windrad[];

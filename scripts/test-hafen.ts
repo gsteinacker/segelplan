@@ -913,6 +913,16 @@ if (dran()) {
     const imWasser = po.filter((q) => istWasser(h, q.x, q.y)).length, z = h.tasks.laengsseits.zone!;
     report('Poller an Stadtkais', !luecken.length && !imWasser && z.x < 75 && z.y > -5, `${po.length} in Oudeschild${luecken.length ? `, leer bei ${luecken.join(', ')}` : ''}, ${imWasser} im Wasser, Anlegeplatz ${z.x.toFixed(0)}/${z.y.toFixed(0)}`);
   }
+  // Felsstellen der Schären (scripts/felsstellen.ts): an der Felskante, davor Wasser für den Heckanker, und die Aufgabe beginnt im Wasser
+  for (const p of PLANS.filter((q) => q.data.felsstellen?.length)) {
+    const h = buildPlanHarbor(HARBOR_BOATS[0], p), bad: string[] = [];
+    for (const f of h.felsstellen!.filter((q) => q.psiDeg !== undefined).map((q) => ({ ...q, psiDeg: q.psiDeg! }))) {
+      const w = (f.psiDeg * Math.PI) / 180, vor = (d: number) => istWasser(h, f.x - Math.cos(w) * d, f.y - Math.sin(w) * d);
+      if (!vor(3) || !vor(25) || istWasser(h, f.x + Math.cos(w) * 3, f.y + Math.sin(w) * 3)) bad.push(`${f.x}/${f.y}`);
+    }
+    const st = h.tasks.fels?.start;
+    report(`Felsstellen ${p.name}`, !bad.length && !!st && istWasser(h, st.x, st.y), `${h.felsstellen!.length} Stellen${bad.length ? `, falsch: ${bad.join(' ')}` : ''}, Aufgabe ${st ? `ab ${st.x.toFixed(0)}/${st.y.toFixed(0)}` : 'fehlt'}`);
+  }
   // Ankerbuchten: Lieger schwojen mit dem Wind, bleiben klar von Ufer, Untiefe, einander und dem freien Platz; ohne Steg keine Anlegeaufgabe
   for (const p of PLANS.filter((q) => q.anker)) {
     const h = buildPlanHarbor(HARBOR_BOATS[0], p), lieger = h.neighbors.filter((n) => n.anker), [ax, ay] = p.anker!.platz;

@@ -399,3 +399,7 @@ Vlieland hat keine Fähre: Ihr Anleger liegt rund 270 m westlich des Kartenaussc
 - **Roparen (Naturhafen an Härmanö), Herkunft:** Küste und Feuer aus OpenStreetMap, Geländehöhen von Lantmäteriet. Bolzen im Fels an Roparen, Slipestenen und Härmanö,
   Boje der SXK und Ankern auf Gras nach Seglerberichten auf svenskhamnguide.se (gelesen 2027-01-02). EMODnet zeigt in der Bucht nur 2 bis 4 m (Raster zu grob);
   gerechnet mit 5 m als Richtwert (`fairways`). Felsstelle an der Westseite von Slipestenen, Lieger und Ankerplatz geschätzt.
+- **Felsstellen in Bohuslän** (`felsstellen` in `HARBORS`, `scripts/felsstellen.ts`, Teillauf `--nur-felsstellen`): entlang der Uferlinie alle 5 m bewertet nach Faustregeln, keine
+  Seglerangaben: Anstieg auf den ersten 4 m an Land mindestens 1,2 m (Lantmäteriet), dort kein Wald, Acker oder Haus (WorldCover), 30 m Abstand zu Häusern, Stegen und Molen,
+  30 m freies Wasser achteraus, 15 m vor dem Fels mindestens 3 m tief (Tiefenraster), Schutz vor West bis Südwest nach der offenen Strecke in 16 Richtungen. Je Ort die vier besten,
+  60 m auseinander. In der Karte (Hafenplan) mit Anker und Pfeil eingezeichnet. Von Hand eingetragene Stellen (`felsplatz`) gehen vor.

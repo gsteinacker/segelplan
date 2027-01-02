@@ -475,6 +475,8 @@ function rebuildHarbor() {
   quelleHaeuser.hidden = !harbor.haeuser?.gemessen;
   quelleBaeume.hidden = !harbor.umgebung?.baumdecke;
   quelleHoehen.hidden = !harbor.fern;
+  // Schweden: Gelände im Hafen von Lantmäteriet (CC BY 4.0), das ferne Ufer weiter aus GLO-30
+  quelleHoehen.textContent = harbor.attribution?.includes('Lantmäteriet') ? ', Gelände © Lantmäteriet, fernes Ufer © DLR, Airbus DS, provided under COPERNICUS by the EU and ESA' : ', Gelände © DLR, Airbus DS, provided under COPERNICUS by the EU and ESA';
   const tische = harbor.gastro && harbor.nation === 'DE'; // andernorts sind die Tische angenommen
   quelleLuftbild.hidden = !tische && !harbor.abstellplatz && !harbor.platzLuftbild; luftbildWas.textContent = tische ? ', Tische am Kai' : harbor.abstellplatz ? ', Parkplätze' : ', Liegeplätze';
   quelleTiefen.replaceChildren(ausDybdemodel(harbor.depth) ? el('a', { href: DDM_BEDINGUNGEN, target: '_blank', rel: 'noopener' }, 'Danmarks Dybdemodel (Geodatastyrelsen)') : ausRws(harbor.depth) ? el('a', { href: RWS_DATEN, target: '_blank', rel: 'noopener' }, 'Rijkswaterstaat') : 'EMODnet');
