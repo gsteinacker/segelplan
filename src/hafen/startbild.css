@@ -398,3 +398,7 @@ body:not(.nacht) #startbild .sb-spende:hover { background: #fff8dc; }
 .sb-teaser-weiter .sb-k.gross .sb-text { right: 80px; }
 #startbild .sb-teaser-weiter .sb-k.gross .sb-text b { font-size: 22px; }
 .sb-teaser-weiter .sb-los { width: 52px; height: 52px; right: 14px; bottom: 14px; }
+/* Kacheln in den Reihen (Neuigkeiten, Enno, Häfen, Törns) zeigen ihren ganzen Text statt „…“ (Wunsch des Eigners) */
+.sb-reihe .sb-neu .sb-auszug { display: block; -webkit-line-clamp: unset; overflow: visible; }
+#startbild .sb-reihe .sb-k .sb-text small { white-space: normal; overflow: visible; text-overflow: clip; }
+.sb-reihe .sb-text b { display: block; -webkit-line-clamp: unset; overflow: visible; }
