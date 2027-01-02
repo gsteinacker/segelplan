@@ -83,3 +83,14 @@ drei Törns (Käringön, Gullholmen, Roparen am Fels; Törns zu ausgeschalteten 
 Kachelbild. Nachtrag: Decksprung nach Messung (`form.sprung`: Bug 1,10 m, Heck 0,79 m), Gastboot in den Schären (in die Boxen passt sie selten, liegt vor allem vor Anker),
 eigene Fahrwege für „Rückwärts in die Box“ (kein Vorhalt voraus, die Kaimauer ist zu nah) und „Wenden zwischen Dalben“ (Start frei von der Südmauer); alle Lektionen gehen.
 Gestrichen: Spruch beim Einsegeln.
+
+## Neuigkeit beim Einschalten (Entwurf)
+
+```ts
+{
+  datum: '<Tag des Einschaltens>', app: 'Hafenkino', titel: 'Mit dem Schärenkreuzer in die Schären', vorn: true,
+  text: 'Neues Revier Bohuslän: Käringön, Gullholmen und der Naturhafen Roparen zwischen Granitfelsen. Dort macht man mit dem Bug am Fels fest, mit Heckanker und Schärenhaken. Neu dabei ist die Swede 55, ein 16 m langer Schärenkreuzer von Knud Reimers.',
+  bild: { name: 'bohuslaen', alt: 'Ein schlanker weißer Schärenkreuzer liegt mit dem Bug am Granitfels, ein Crewmitglied steht mit der Vorleine auf dem Fels, dahinter Büsche und Schären im Abendlicht' },
+  link: { href: '/hafenkino/?boot=swede55&hafen=roparen', text: 'Mit der Swede 55 nach Roparen' },
+},
+```

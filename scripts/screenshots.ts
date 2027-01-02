@@ -206,6 +206,25 @@ try {
       });
       await p.addStyleTag({ content: '#app > :not(#viewport), #app > :not(#viewport) *, body > :not(#app) { visibility: hidden !important; }' }); await sleep(2500);
     } },
+    // Bohuslän (Schalter fels): die Swede 55 mit dem Bug am Fels in Roparen, Heckanker achteraus, von schräg vorn über den Felsen
+    { name: 'bohuslaen', pfad: 'hafenkino/?boot=swede55&hafen=roparen&belegung=leer&zeit=abend&probe=fels', tun: async (p) => {
+      await p.evaluate(() => (window as any).__hafen.leiste.aendere({ antrieb: 'motor' })); await los(p);
+      await p.evaluate(async () => {
+        const H = (window as any).__hafen, m = H.mooring, warte = (s: number) => new Promise((f) => setTimeout(f, s * 1000)), L = H.st.boat.hull.loa;
+        H.setTask('fels'); H.st.windKn = 4; H.setPaused(false); await warte(0.5);
+        const z = m.h.tasks.fels.zone, c = Math.cos(z.psi), q = Math.sin(z.psi);
+        let x = z.x - c * 22, y = z.y - q * 22; Object.assign(H.sim, { x, y, psi: z.psi, u: 0.5, v: 0, r: 0 }); await warte(0.3);
+        m.command('heckanker', 'fest');
+        while (m.nearestLand(...m.toWorld(L / 2, 0)).d > 0.6 && Math.hypot(x - z.x, y - z.y) < 30) { x += c * 0.1; y += q * 0.1; Object.assign(H.sim, { x, y, psi: z.psi, u: 0, v: 0, r: 0 }); }
+        await warte(0.5); m.belay('heckanker'); m.command('vor-bb', 'fest'); m.command('vor-stb', 'fest'); H.test.warp = 4;
+        for (let i = 0; i < 600 && !(m.lines['vor-bb'].att && m.lines['vor-stb'].att); i++) { Object.assign(H.sim, { x, y, psi: z.psi, u: 0, v: 0, r: 0 }); await warte(0.1); }
+        H.test.warp = 1; await warte(1);
+        H.setPaused(true); H.setCam('frei'); const S = H.stage, s = H.sim; S.controls.enableDamping = false; S.controls.minDistance = 0; S.controls.maxDistance = 1e4; S.controls.maxPolarAngle = Math.PI;
+        H.harborView.setZone(null);
+        S.camera.position.set(s.x - c * 17 + q * 11, 7, -(s.y - q * 17 - c * 11)); S.controls.target.set(s.x + c * 9, 1.5, -(s.y + q * 9));
+      });
+      await p.addStyleTag({ content: '#app > :not(#viewport), #app > :not(#viewport) *, body > :not(#app) { visibility: hidden !important; }' }); await sleep(2500);
+    } },
     // Auguste im 2. Reff bei 24 kn hoch am Wind, von Lee
     { name: 'reffen', pfad: 'hafenkino/?boot=auguste&hafen=ochseninseln&zeit=tag&stelle=300,-600,150,5&wind=24,300&segel=1', tun: async (p) => {
       await los(p); await sleep(500);
