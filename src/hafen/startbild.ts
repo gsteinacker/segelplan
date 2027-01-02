@@ -250,6 +250,43 @@ export function startbild(o: Opt): Startbild {
       el('div', { class: 'sb-apps' }, app(LINKS.segelschule, 'auguste', 'Segelschule', 'Lektionen und Neuigkeiten'), app(LINKS.segelplan, 'segelplan', 'Segelplan', 'Törn planen, Wind und Strom'),
         app(LINKS.karte, 'kartentisch', 'Kartentisch', 'Seekarte lesen, Kurse abstecken')), spende);
   }
+  /** Für alle, die über einen Link kommen: was das Hafenkino ist. Links ein Bild, rechts vier Punkte zum Aufklappen; das Bild folgt dem offenen Punkt */
+  let teaserOffen = '';
+  function teaser(weiter: HTMLElement | null): HTMLElement {
+    const orte = Math.floor(PLAENE() / 10) * 10, VORGABE = 'svendborg';
+    const bild = el('img', { class: 'sb-teaser-bild', src: NEU_BILD(teaserOffen ? { boote: 'boote', haefen: 'haefen', sim: 'schleuse', ueben: 'enno' }[teaserOffen]! : VORGABE), alt: '', decoding: 'async' });
+    const sprung = (text: string, tun: () => void) => knopf('sb-sprung', tun, `${text} ›`);
+    const punkt = (id: string, zeigt: string, titel: string, kurz: string, ...mehr: Node[]) => {
+      const d = el('details', { name: 'sb-teaser', 'data-punkt': id }, el('summary', {}, el('span', {}, el('b', {}, titel), el('small', {}, kurz))), el('div', { class: 'sb-teaser-mehr' }, ...mehr));
+      d.open = teaserOffen === id;
+      d.addEventListener('toggle', () => {
+        if (d.open) { teaserOffen = id; d.parentElement!.querySelectorAll('details').forEach((x) => { if (x !== d) x.open = false; }); bild.src = NEU_BILD(zeigt); }
+        else if (teaserOffen === id) { teaserOffen = ''; bild.src = NEU_BILD(VORGABE); }
+      });
+      return d;
+    };
+    const boote = el('div', { class: 'sb-teaser-boote' }, ...HARBOR_BOATS.filter((b) => BOOTSBILD[b.id]).map((b) => {
+      const k = knopf('sb-teaser-boot', () => gehe({ art: 'boot', id: b.id }), el('img', { src: BOOTSBILD[b.id], alt: '', loading: 'lazy', decoding: 'async' }), el('small', {}, bootsKurz(b)));
+      k.dataset.boot = b.id; return k;
+    }));
+    const revierListe = reviere.length ? el('div', { class: 'sb-teaser-reviere' }, ...reviere.map((r) => knopf('sb-platz', () => gehe({ art: 'revier', id: r.id }), r.name))) : el('p', {}, 'Karten werden geladen …');
+    return el('section', { class: 'sb-teaser', 'aria-labelledby': 'sb-teaser-titel' },
+      // Wer schon gefahren ist, bekommt statt des Bildes „Weiter“ an derselben Stelle
+      weiter ? el('div', { class: 'sb-teaser-rahmen sb-teaser-weiter' }, weiter) : el('div', { class: 'sb-teaser-rahmen' }, bild),
+      el('div', { class: 'sb-teaser-text' }, el('h2', { id: 'sb-teaser-titel' }, 'Hafenkino: Manöver üben in echten Häfen'),
+        el('p', {}, `Steuere dein Boot durch über ${orte} nachgebaute Häfen von der Ostsee bis zur Adria, mit Wind, Strom und Zuschauern auf der Bank, direkt im Browser und kostenlos.`),
+        el('div', { class: 'sb-teaser-liste' },
+          punkt('boote', 'boote', `${HARBOR_BOATS.length} realistische Boote`, 'Vom Folkeboot bis zum Schoner, nach Fotos und Rissen gebaut',
+            el('p', {}, 'Jedes Boot fährt anders: Ein Langkieler dreht träge, ein Motorkreuzer hat viel Windangriff, und die Schraube zieht das Heck zur Seite. Tipp ein Boot an, um es dir anzusehen.'), boote),
+          punkt('haefen', 'haefen', 'Echte Häfen', 'Flensburg, Svendborg, Helgoland, Dubrovnik und viele mehr, nach Karten und Fotos',
+            el('p', {}, 'Stege, Kais und Häuser stammen aus OpenStreetMap, die Tiefen aus amtlichen Daten, Farben und Einzelheiten aus Fotos. So übst du dort, wo du im Sommer wirklich anlegst.'), revierListe),
+          punkt('sim', 'schleuse', 'Realistische Simulation', 'Wind, Strom, Radeffekt, Leinen und Fender wirken wie an Bord',
+            el('p', {}, 'Böen drücken das Boot vom Steg, Strom versetzt es in der Einfahrt, die Leine hält erst, wenn sie belegt ist. Alles nach einem vereinfachten Modell aus Bootsmaßen und Faustregeln der Seemannschaft, nicht zur Navigation.'),
+            sprung('Bei Starkwind in die Box', () => fahre(toernWahl(TOERNS.find((t) => t.titel === 'Bei Starkwind in die Box')!)))),
+          punkt('ueben', 'enno', 'Frei fahren oder geführt üben', `Allein drauflos oder Schritt für Schritt mit Segellehrer ${LEHRER}`,
+            el('p', {}, `${LEHRER} zeigt dir ${HARBOR_LESSONS.length} Manöver im Übungshafen, danach übst du sie in echten Häfen oder fährst einen Törn. Oder du legst einfach ab und fährst, wohin du willst.`),
+            el('div', { class: 'sb-teaser-spruenge' }, sprung('Erste Fahrt', () => fahre({ hafen: 'uebung', modus: 'frei', lektion: null, windKn: 5 }, true)), sprung('Alle Übungen', () => gehe({ art: 'themen' })))))));
+  }
   function neuBereich(): Node[] {
     const alle = neuigkeiten();
     if (!alle.length) return [];
@@ -292,10 +329,9 @@ export function startbild(o: Opt): Startbild {
         el('span', { class: 'sb-marke lektion' }, thema), el('span', { class: 'sb-text' }, el('b', {}, name), el('small', {}, HARBOR_LESSONS.find((x) => x.id === id)!.kurz)));
       k.dataset.lektion = id; geschafft(k, id); return k;
     });
-    const ennoWeiter = l ? weiter : null, hafenWeiter = l ? null : weiter;
     // Üben in echten Häfen: Aufgaben aus dem Vorrat, gemischt wie die Törns
     const haefen = el('div', { class: 'sb-reihe sb-hafenreihe' });
-    const fuelleHaefen = () => { haefen.replaceChildren(...(hafenWeiter ? [hafenWeiter] : []), ...aufgabenAngebot.map((t) => kachel({ bild: HAFENBILD[t.hafen], titel: t.titel, unter: toernZeile(t), marke: 'Im Hafen', zeit: t.zeit, cls: 'toern', daten: { toern: t.titel } }, () => fahre(toernWahl(t)))), mehrKachel('Andere zeigen', 'neu gemischt', () => { aufgabenAngebot = zieheAufgabe(10); fuelleHaefen(); haefen.scrollLeft = 0; }, true)); };
+    const fuelleHaefen = () => { haefen.replaceChildren(...aufgabenAngebot.map((t) => kachel({ bild: HAFENBILD[t.hafen], titel: t.titel, unter: toernZeile(t), marke: 'Im Hafen', zeit: t.zeit, cls: 'toern', daten: { toern: t.titel } }, () => fahre(toernWahl(t)))), mehrKachel('Andere zeigen', 'neu gemischt', () => { aufgabenAngebot = zieheAufgabe(10); fuelleHaefen(); haefen.scrollLeft = 0; }, true)); };
     fuelleHaefen();
     const mischeHaefen = knopf('sb-mischen', () => { aufgabenAngebot = zieheAufgabe(10); fuelleHaefen(); }, zeichen('mischen'), 'Neu mischen');
     const toerns = el('div', { class: 'sb-reihe sb-toerns' });
@@ -309,8 +345,8 @@ export function startbild(o: Opt): Startbild {
     const schule = el('div', { class: 'sb-kplaetze' }, kachel({ bild: HAFENBILD.uebung, cls: 'sb-revier sb-foerdeby', titel: 'Segelschule Auguste\nFördeby', unter: 'Erfunden: Übungshafen und Schleuse', daten: { hafen: 'uebung' } }, () => fahre({ hafen: 'uebung', modus: 'frei', lektion: null })),
       el('div', { class: 'sb-plaetze' }, ...ERFUNDEN.map(([id, name]) => { const b = knopf(`sb-platz${warHafen && L.stand().hafen === id ? ' an' : ''}`, () => fahre({ hafen: id, modus: 'frei', lektion: null }), id === 'uebung' ? 'Übungshafen' : name.replace(/^.*– /, '')); b.dataset.platz = id; return b; })));
     const { feld, gefunden, rest } = suchFeld(
-      ...neuBereich(),
-      ennoKopf, el('div', { class: 'sb-reihe sb-uebreihe' }, ...(ennoWeiter ? [ennoWeiter] : []), ...(fertig.size ? [] : [erste]), ...ennoKacheln, mehrKachel(`Alle ${HARBOR_LESSONS.length} Übungen`, 'nach Themen', () => gehe({ art: 'themen' }))),
+      teaser(weiter), ...neuBereich(),
+      ennoKopf, el('div', { class: 'sb-reihe sb-uebreihe' }, ...(fertig.size ? [] : [erste]), ...ennoKacheln, mehrKachel(`Alle ${HARBOR_LESSONS.length} Übungen`, 'nach Themen', () => gehe({ art: 'themen' }))),
       ...bootBereich(),
       ueber('Üben in echten Häfen', mischeHaefen), haefen,
       ueber('Törns', mischen), toerns,
