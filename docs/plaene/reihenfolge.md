@@ -497,7 +497,7 @@ Wunsch vom 2026-12-28, gehört zur englischen Fassung (N). Die Orte sind Vorschl
     Fertig auch: Kirche (Westturm mit Laterne und Kupferspitze), Hausfarben nach Fotos, Hafentiefe 4 m, Kachelbild.
   - **Gullholmen** (Gästehafen) und **Roparen** (Naturhafen zwischen Härmanö, Roparen und Slipestenen, Ankern und Bug am Fels) angelegt, Schalter `fels`.
     Offen für beide: Fotos als Vorlage und Prägendes (Gullholmen: Häuser dicht am Sund; Kirche ist da), Tiefen im Naturhafen nur Richtwert.
-    Offen: Felsplatte an der Felsstelle wirkt wie eine Rampe neben einer Kante, in Augenhöhe aus der Nähe goldbraune senkrechte Flächen an der Wasserlinie (nicht die Felsplatte, Ursache noch offen; Bild `hafen-bilder.ts roparen "25,-95,3>58,-80,1"`), Statue „Käringen“ im Hafen, Bootshäuser (Sjöbodar) am Wasser, Heckboje im Gästehafen.
+    Offen: Felsplatte an der Felsstelle wirkt wie eine Rampe neben einer Kante, in Augenhöhe aus der Nähe goldbraune senkrechte Flächen an der Wasserlinie (vermutlich die Spiegelung, Einschätzung des Eigners; Bild `hafen-bilder.ts roparen "25,-95,3>58,-80,1"`), Statue „Käringen“ im Hafen, Bootshäuser (Sjöbodar) am Wasser, Heckboje im Gästehafen.
   - **Q3a Stockholmer Schärengarten:** Sandhamn (KSSS), Vaxholm (Festung), Möja Kyrkviken, Grinda Hemviken, Utö Gruvbryggan, Finnhamn.
   - **Q3b Bohuslän:** Marstrand (Carlsten), Smögen (Smögenbryggan), Fjällbacka (Vetteberget), Käringön, Grundsund; später Mollösund, Hamburgsund, Dyrön, Skärhamn.
   - **Q3c Sankt Anna und Gryt** (nach Q3a und Q3b): zuerst Harstena, später Tyrislöt, Arkösund, Fyrudden, Stegeborg.
