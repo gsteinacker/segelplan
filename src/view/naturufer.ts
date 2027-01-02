@@ -74,7 +74,8 @@ export function buildNaturufer(h: Harbor, u: UferHilfen): THREE.Group {
       const [x, y] = p[i], v = p[(i + p.length - 1) % p.length], q = p[(i + 1) % p.length];
       const tx = q[0] - v[0], ty = q[1] - v[1], l = Math.hypot(tx, ty) || 1, nx = (ty / l) * dreh, ny = (-tx / l) * dreh;
       if (amRand(x, y) || amKopf(x, y) || (!felsstelle(x, y) && (u.hafenFern(x, y) < fern || schmal(x, y, nx, ny) || u.land(x + nx * 7, y + ny * 7)))) { vorher = -1; continue; }
-      const breit = (h.granit ? 3.5 : 2.2) + u.rauschen(x / 22, y / 22) * (h.granit ? 3 : 1.8), n0 = pos.length / 3, kies = u.rauschen(x / 14 + 9, y / 14);
+      // Schären: schmal und steil, sonst ragt die Platte im Bild weit über die Uferlinie hinaus, an der das Boot anstößt, und der Bug steckt scheinbar im Fels
+      const breit = (h.granit ? 1.2 : 2.2) + u.rauschen(x / 22, y / 22) * (h.granit ? 0.8 : 1.8), n0 = pos.length / 3, kies = u.rauschen(x / 14 + 9, y / 14);
       if (h.tide) profil[4] = [1 + WATT / breit, -watt - 0.45];
       profil.forEach(([d, z], j) => {
         pos.push(x + nx * breit * d, z, -(y + ny * breit * d));

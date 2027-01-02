@@ -1089,8 +1089,7 @@ const EINTRAEGE: Omit<PlanConfig, 'data'>[] = [
     start: { x: -60, y: 640, psiDeg: -90 },
     box: [-60, 440], boxText: 'an den Stegen im Gästehafen',
     quay: [10, 470], quayText: 'am Steg vor den Bootshäusern',
-    // Felsufer der kleinen Schäre östlich des Gästehafens: frei von Häusern und Stegen, davor gut 3 m (Richtwert); Lage aus dem Hafenplan gesucht
-    felsplatz: { x: 201, y: 392, psiDeg: 219 },
+    // Felsstellen aus dem Import (scripts/felsstellen.ts); die früher von Hand gesetzte östlich des Gästehafens war im Bild ein Kai mit Mauer
     hinweis: 'Die Tiefen sind Richtwerte (im Gästehafen rund 4 m): Die schwedische Seevermessung gibt ihre Daten nicht frei. Zwischen den Schären liegen Steine knapp unter Wasser.',
   },
   {
