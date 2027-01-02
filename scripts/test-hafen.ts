@@ -10,7 +10,7 @@ import { Klappbruecke } from '../src/hafen/klappbruecke';
 import { Schleuse, UEBUNGSKAMMER } from '../src/hafen/schleuse';
 import { tidenstrom, ueberMittel, wasserstand } from '../src/hafen/tide';
 import { drehzahl } from '../src/model/drehzahl';
-import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
+import { bootsSchalter, cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildManeuverParams, forces, initialState, KN, scheinbarerWind, step, type Contact, type LineAttach } from '../src/physics/maneuver';
 import { felsInsel, felsKante, felsTiefe } from '../src/hafen/fels';
 import { bankPlatz, Beobachter, Gerede, SPRUECHE, weicheAus } from '../src/hafen/zuschauer';
@@ -52,6 +52,9 @@ import { einfahrt } from './einfahrt-versuch';
 import { molenSchutz, schiffsWellen, seegang, seeNach, seeWellen, ueberlagert } from '../src/physics/seegang';
 import { runLesson } from './hafen-lektionen';
 import { FAELLE, versuch } from './seegang-versuch';
+
+// auch Boote hinter Schaltern prüfen
+bootsSchalter(() => true);
 
 await ladeAllePlaene();
 const report = (name: string, ok: boolean, txt: string) => { console.log(`${name}: ${txt} ${ok ? 'OK' : 'FEHLER'}`); if (!ok) process.exitCode = 1; };
@@ -1017,6 +1020,14 @@ if (dran()) {
   const sage = (r: 'gfk' | 'holz', g: 'kratzer' | 'macke') => { const l = new Skipperlaune(() => 0.3); return Array.from({ length: 3 }, (_, i) => l.sagt(g, i * 50, false, r) ?? ''); };
   const gfk = [...sage('gfk', 'kratzer'), ...sage('gfk', 'macke')], holz = [...sage('holz', 'kratzer'), ...sage('holz', 'macke')];
   report('Skipper denkt ans Winterlager', gfk.every(Boolean) && holz.every(Boolean) && new Set(gfk).size === gfk.length && !holz.some((x) => /GFK|Gelcoat|Epoxi|Matte/.test(x)) && ![...gfk, ...holz].some((x) => /\d|€|Modell/.test(x)), [gfk[0], holz[3]].join(' | '));
+}
+
+// Mit der Swede 55 denkt er beim ersten Rums jeder Fahrt an Erdmann Braschos, danach wieder ans Winterlager; mit anderen Booten nie
+if (dran()) {
+  const l = new Skipperlaune(() => 0.3), a = [l.sagt('kai', 0, true, 'gfk', true), l.sagt('kai', 50, true, 'gfk', true)];
+  l.neu(); a.push(l.sagt('kratzer', 100, false, 'gfk', true));
+  const anders = new Skipperlaune(() => 0.3).sagt('kai', 0, true, 'gfk', false) ?? '';
+  report('Erdmann beim Schärenkreuzer', /Erdmann/.test(a[0] ?? '') && !/Erdmann/.test(a[1] ?? '') && /Erdmann/.test(a[2] ?? '') && !/Erdmann/.test(anders), a.join(' | '));
 }
 
 // Windschatten: hinter einem schmalen Gebäude kürzer als hinter einer langen Mauer gleicher Höhe, direkt dahinter gleich

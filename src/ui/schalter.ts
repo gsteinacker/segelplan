@@ -13,7 +13,7 @@ export interface Schalter {
   ziel?: string;
 }
 export const SCHALTER = {
-  fels: { name: 'Schären: Heckanker, später mit dem Bug am Fels festmachen (ADR 0051)', an: false, seit: '2027-01-01', ziel: '/hafenkino/' },
+  fels: { name: 'Schären in Bohuslän: mit dem Bug am Fels und Heckanker (ADR 0051), dazu die Swede 55', an: false, seit: '2027-01-01', ziel: '/hafenkino/' },
 } as const satisfies Record<string, Schalter>;
 export type SchalterId = keyof typeof SCHALTER;
 const LISTE: Record<string, Schalter> = SCHALTER;
@@ -55,8 +55,8 @@ export function probeText(): string | null {
   return l.length ? l.join(', ') : null;
 }
 
-/** Einmal beim Start der Seite. Wartet nicht: Fehlt die Datei, gelten die Voreinstellungen. true, wenn der Link etwas umgestellt hat */
-export function ladeSchalter(): boolean {
+/** Einmal beim Start der Seite. Wartet nicht: Fehlt die Datei, gelten die Voreinstellungen; `geladen` läuft, wenn sie da ist. true, wenn der Link etwas umgestellt hat */
+export function ladeSchalter(geladen?: () => void): boolean {
   try { geraet = lies(JSON.parse(localStorage.getItem(ORT) ?? '{}')); } catch { /* gesperrt oder unlesbar */ }
   const u = new URL(location.href), wert = u.searchParams.get('probe');
   if (wert !== null) {
@@ -66,6 +66,6 @@ export function ladeSchalter(): boolean {
     u.searchParams.delete('probe');
     history.replaceState(history.state, '', u);
   }
-  void fetch(DATEI, { cache: 'no-cache', credentials: 'omit' }).then((r) => (r.ok ? r.json() : {})).then((d) => { webseite = lies(d); }).catch(() => {});
+  void fetch(DATEI, { cache: 'no-cache', credentials: 'omit' }).then((r) => (r.ok ? r.json() : {})).then((d) => { webseite = lies(d); geladen?.(); }).catch(() => {});
   return wert !== null;
 }

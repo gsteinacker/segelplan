@@ -1,6 +1,6 @@
 // Lektionen des Hafenkinos in Node durchfahren: der Autopilot der Vorführung steuert, Physik, Crew und
 // Schritte wie im Browser (ohne Böen, fester Zufall). Für den Selbsttest und zum Abstimmen der Vorführungen.
-import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
+import { cloneBoat, bootsSchalter, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildManeuverParams, initialState, KN, step, type Contact, type Environment } from '../src/physics/maneuver';
 import { shelterFactor } from '../src/physics/shelter';
 import { buildHarbor, UEBUNG_MOLE } from '../src/hafen/harbor';
@@ -10,6 +10,9 @@ import { HARBOR_LESSONS, lektionsWind, merkeLauf, type Laufwerte, type LessonApi
 import { PILOTS } from '../src/hafen/pilots';
 import { schiffsWellen, seegang, ueberlagert, type Seegang, type WellenAn } from '../src/physics/seegang';
 import { Traffic, type TrafficSetup } from '../src/hafen/traffic';
+
+// auch Boote hinter Schaltern prüfen
+bootsSchalter(() => true);
 
 export interface LessonRun { lesson: string; boat: string; step: number; steps: number; done: boolean; fail: string | null; t: number; bumps: number; maxBump: number; fouls: number; /** Sekunden mit drehender Schraube, während eine Leine im Wasser liegt */ nass: number; lauf: Laufwerte[]; log: string[] }
 

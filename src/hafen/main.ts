@@ -1,6 +1,6 @@
 import { belegungAusAdresse, belegungInAdresse, BELEGUNG_STANDARD, type Belegung } from './belegung';
 import * as THREE from 'three';
-import { cloneBoat, findBoat, HARBOR_BOATS } from '../model/boats';
+import { bootsSchalter, cloneBoat, findBoat, HARBOR_BOATS } from '../model/boats';
 import type { BoatPreset, SailRole } from '../model/types';
 import { initialState, buildManeuverParams, KN, kraengungAmWind, RUDDER_MAX, scheinbarerWind, step, type Contact, type Environment, type Forces, type ManeuverParams, type ManeuverState } from '../physics/maneuver';
 import { propDiameter } from '../physics/hydro';
@@ -96,7 +96,8 @@ const CREW = 2;
 const params = new URLSearchParams(location.search);
 if (FRUEHER[params.get('hafen') ?? '']) { params.set('hafen', FRUEHER[params.get('hafen')!]); history.replaceState(null, '', `?${params}${location.hash}`); }
 /** Der Link hat Schalter dieses Geräts umgestellt (?probe=…) */
-const probeNeu = ladeSchalter();
+const probeNeu = ladeSchalter(() => bootsSchalter(an));
+bootsSchalter(an);
 /** Drehsinn des Propellers: in der Startleiste gewählt, gilt für jedes Boot */
 let propeller: 'rechts' | 'links' = params.get('propeller') === 'links' ? 'links' : 'rechts';
 const mitPropeller = (b: BoatPreset) => { const c = cloneBoat(b); c.hull.propHand = propeller; return c; };
@@ -2658,7 +2659,7 @@ function crewSagt(wer: string, text: string) {
 /** Bei Mensch über Bord bleibt er ernst */
 function fluche(grund: Fluchgrund, heftig = false): boolean {
   if (!eingestellt('fluchen') || einstellen || (mob.st.inWater && mobKind() !== 'buoy')) return false;
-  const wort = laune.sagt(grund, performance.now() / 1000, heftig, rumpfVon(st.boat));
+  const wort = laune.sagt(grund, performance.now() / 1000, heftig, rumpfVon(st.boat), st.boat.id === 'swede55');
   if (!wort) return false;
   skipperSagt(wort);
   return true;

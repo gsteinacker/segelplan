@@ -7,9 +7,14 @@ import type { Browser, Page } from 'puppeteer-core';
 import { build, preview } from 'vite';
 import { starteChrome } from './chrome';
 import { PLANS } from '../src/hafen/plans';
+import { BOATS, SCHAERENKREUZER } from '../src/model/boats';
 
 /** Häfen hinter einem Schalter: mit `probe` in der Adresse, sonst öffnet der Übungshafen */
-export const probe = (hafen: string) => { const s = PLANS.find((p) => p.id === hafen)?.schalter; return s ? `&probe=${s}` : ''; };
+/** Schalter für Hafen und Boot als Probe in der Adresse */
+export const probe = (hafen: string, boot?: string) => {
+  const s = [...new Set([PLANS.find((p) => p.id === hafen)?.schalter, boot ? [...BOATS, SCHAERENKREUZER].find((b) => b.id === boot)?.schalter : undefined].filter(Boolean))];
+  return s.length ? `&probe=${s.join(',')}` : '';
+};
 
 /** Fertigen Bau statt Vite-Entwicklungsserver: Nur so stimmen Ladezeit und Bildzeit */
 export async function baue(root: string): Promise<{ url: string; ende(): Promise<void> }> {

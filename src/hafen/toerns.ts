@@ -4,6 +4,8 @@ import type { Belegung } from './belegung';
 import type { TaskId } from './harbor';
 import type { Windlage } from './kai';
 import type { TideLage } from './tide';
+import { findBoat, HARBOR_BOATS } from '../model/boats';
+import { sichtbar } from './plans';
 
 export interface Toern {
   art: 'Törn' | 'Aufgabe';
@@ -26,6 +28,8 @@ export const TOERNS: Toern[] = [
   { art: 'Törn', titel: 'Durch die Schleuse in den Ort', hafen: 'lemmer-ort', windKn: 6 },
   { art: 'Törn', titel: 'Nach Middelburg', hafen: 'middelburg', windKn: 7 },
   { art: 'Törn', titel: 'Den Tonnen nach in die Dyvig', hafen: 'dyvig', windKn: 10 },
+  { art: 'Törn', titel: 'Mit dem Schärenkreuzer nach Bohuslän', hafen: 'karingon', boot: 'swede55', windKn: 10 },
+  { art: 'Törn', titel: 'Abends nach Gullholmen, schlank und rank', hafen: 'gullholmen', boot: 'swede55', windKn: 7, zeit: 'abend' },
   { art: 'Törn', titel: 'Bei Nacht nach Pula', hafen: 'pula', windKn: 7, zeit: 'nacht' },
   { art: 'Törn', titel: 'Einlaufen in Split', hafen: 'split', windKn: 10 },
   { art: 'Törn', titel: 'Nach Trogir', hafen: 'trogir', windKn: 8 },
@@ -102,6 +106,7 @@ export const TOERNS: Toern[] = [
   { art: 'Törn', titel: 'Mit der Avenir nach Flensburg', hafen: 'flensburg', windKn: 9, boot: 'avenir' },
   // Aufgaben
   { art: 'Aufgabe', titel: 'Ankern in der Dyvig', hafen: 'dyvig', aufgabe: 'ankern', windKn: 9 },
+  { art: 'Aufgabe', titel: 'Mit dem Schärenkreuzer an den Fels', hafen: 'roparen', aufgabe: 'fels', boot: 'swede55', windKn: 7 },
   { art: 'Aufgabe', titel: 'Ankern vor Lopud', hafen: 'lopud', aufgabe: 'ankern', windKn: 8 },
   { art: 'Aufgabe', titel: 'Ankern im Thurø Bund', hafen: 'thuroebund', aufgabe: 'ankern', windKn: 11 },
   { art: 'Aufgabe', titel: 'Ankern bei Nacht', hafen: 'polace', aufgabe: 'ankern', windKn: 6, zeit: 'nacht' },
@@ -134,14 +139,18 @@ export const TOERNS: Toern[] = [
 ];
 
 /** Stapel, der erst wieder von vorn anfängt, wenn alles einmal dran war. Je Zug kein Bild doppelt */
-export function mischer(alle: Toern[], zufall: () => number = Math.random) {
+/** Hafen und Boot gibt es gerade, auch nach dem Stand der Schalter (Häfen und Boote hinter einem ausgeschalteten fehlen) */
+export const toernDa = (t: Toern) => sichtbar(t.hafen) && (!t.boot || !!findBoat(t.boot, HARBOR_BOATS));
+
+export function mischer(alle: Toern[], zufall: () => number = Math.random, da: (t: Toern) => boolean = toernDa) {
   let stapel: Toern[] = [];
-  const neu = () => { const a = [...alle]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(zufall() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const neu = () => { const a = alle.filter(da); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(zufall() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   return (n: number): Toern[] => {
     const zug: Toern[] = [];
     for (let runde = 0; runde < 2 && zug.length < n; runde++) {
       for (let i = 0; i < stapel.length && zug.length < n;) {
         const t = stapel[i];
+        if (!da(t)) { stapel.splice(i, 1); continue; }
         if (zug.some((z) => z.hafen === t.hafen)) { i++; continue; }
         zug.push(t); stapel.splice(i, 1);
       }

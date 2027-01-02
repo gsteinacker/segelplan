@@ -3,7 +3,7 @@
 import { dran } from './teilen';
 import { spawn } from 'node:child_process';
 import { buildManeuverParams } from '../src/physics/maneuver';
-import { findBoat, HARBOR_BOATS } from '../src/model/boats';
+import { bootsSchalter, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { punktIn } from '../src/model/umriss';
 import { buildPlanHarbor, schwojen } from '../src/hafen/planHarbor';
 import { linesDone, Mooring } from '../src/hafen/crew';
@@ -14,6 +14,9 @@ import { Auslaeufer, Auslauf, aufLinie } from '../src/hafen/auslauf';
 import { Klappbruecke } from '../src/hafen/klappbruecke';
 import { ladePlan, PLANS } from '../src/hafen/plans';
 import { wegsuche } from './wegsuche';
+
+// auch Boote hinter Schaltern prüfen
+bootsSchalter(() => true);
 
 let fails = 0;
 const report = (was: string, ok: boolean, text: string) => { if (!ok) fails++; console.log(`${was}: ${text} ${ok ? 'OK' : 'FEHLER'}`); };

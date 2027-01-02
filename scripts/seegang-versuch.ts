@@ -1,8 +1,11 @@
 // Versuch zum Schwell (ADR 0027): Boot längsseits, ein Schiff fährt vorbei.
 // Vergleicht Leinenlasten und Bootsbewegung je nach Länge und Lose der Leinen. Aufruf: npx tsx scripts/seegang-versuch.ts
-import { cloneBoat, findBoat, HARBOR_BOATS } from '../src/model/boats';
+import { cloneBoat, bootsSchalter, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { buildManeuverParams, initialState, KN, LINE_BREAK, step, type LineAttach, type Obstacle } from '../src/physics/maneuver';
 import { gespiegelt, keilWelle, schiffsWellen, ueberlagert } from '../src/physics/seegang';
+
+// auch Boote hinter Schaltern prüfen
+bootsSchalter(() => true);
 
 /** Poller je Leine: so weit voraus/achteraus (m) von der Klampe, 1 m hinter der Kaikante */
 export interface Fall { name: string; leinen: { klampe: 'bug' | 'heck'; voraus: number }[]; lose: number }

@@ -3216,6 +3216,13 @@ const TESTS: Record<string, () => Promise<void>> = {
       await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 60000, polling: 300 });
       const fels = await page.evaluate(() => { const H = (window as any).__hafen; return { id: H.mooring.h.id, fels: !!H.stage.scene.getObjectByName('fels') }; });
       ok(probe === 'fels' ? fels.id === 'schaere' && fels.fels : fels.id === 'uebung' && !fels.fels, `Übungsschäre ${probe}: ${JSON.stringify(fels)}`);
+      // Swede 55: nur mit Schalter wählbar, sonst führt ihre Adresse zum ersten Boot
+      await page.goto(`${base}hafenkino/?boot=swede55&hafen=uebung`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 60000, polling: 300 });
+      const swede = await page.evaluate(() => (window as any).__hafen.st.boat.id);
+      ok(probe === 'fels' ? swede === 'swede55' : swede !== 'swede55', `Swede 55 ${probe}: ${swede}`);
+      await page.goto(`${base}hafenkino/?boot=hr352&hafen=schaere`, { waitUntil: 'load' });
+      await page.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 60000, polling: 300 });
       if (probe === 'fels') {
         // Aufgabe „Mit dem Bug an den Fels“ bis zur Bewertung: Heckanker werfen, an den Fels, Vorleinen, Anker dichtholen, Crew an Bord
         const a = await page.evaluate(async () => {

@@ -389,8 +389,44 @@ export const MOTOR_BOATS: BoatPreset[] = [
   },
 ];
 
-/** alle Boote im Hafen: Segler und Motorboote. Die Vindö 50 Slup gibt es nur im Segelplan (Lektionen, Vergleich mit der Ketsch); hier fährt statt ihrer die Vindö 40 */
-export const HARBOR_BOATS: BoatPreset[] = [...BOATS.filter((b) => b.id !== 'vindo50'), ...MOTOR_BOATS];
+/** Segler nur im Hafenkino, vorerst hinter einem Schalter */
+export const SCHAERENKREUZER: BoatPreset = {
+  id: 'swede55',
+  name: 'Swede 55',
+  year: '1975',
+  designer: 'Knud Reimers',
+  source: 'Maße, Freibord, Segelmaße und Maschine nach swedesail.de (Erdmann Braschos, Prospekte und eigene Messungen an Bord von Gamle Swede, gelesen 2027-01-02); Wasserlinie und Tiefgang laut Entwurf; Lage von Mast, Kiel, Kajüte, Fenstern und Plicht aus dem Einrichtungsplan dort abgegriffen; Aussehen nach Fotos von Gamle Swede',
+  note: 'Schärenkreuzer für die Fahrt: 16 m lang und nur 3 m breit, lange Überhänge, 7/8-Rigg mit 55 m² Nennfläche. 35 Boote bei Fisksätra Varv in Västervik. Ohne Bugstrahlruder, braucht auf engem Raum viel Platz.',
+  schalter: 'fels',
+  hull: {
+    loa: 16.0, lwl: 11.89, beam: 2.97, bwl: 2.65, draft: 2.05, displacement: 8200, ballast: 3400,
+    freeboard: 0.82, keel: 'flossenkiel', kielSehne: 2.4, stern: 'spiegel', clrFromBow: 0.52, hullColor: '#efebde', heckUeberhang: 1.9,
+    // Lagen aus dem Einrichtungsplan bei swedesail.de auf etwa 1 % der Länge genau, Farben nach Fotos von Gamle Swede (Januar 2027)
+    optik: { form: { steven: 1.9, stevenform: 1.35, schaerfe: 0.85, heck: 1.9, heckbreite: 0.26, heckhoehe: 0.68, spiegel: 0.12 },
+      rumpf: 'lack', deck: 'hell', aufbau: 'weiss', leisten: 'teak', fenster: 'einzeln', reling: true, plichtTeak: true,
+      streifen: '#1d2a4d', streifenLage: [0.08, 0.12], wasserpass: '#1d2a4d', unterwasser: '#1d2a4d', scheuerleiste: 0,
+      kajuete: { von: 0.278, schraege: 0.5, hoehe: 0.72, fenster: [[0.345, 0.42, 0.12], [0.42, 0.42, 0.12], [0.48, 0.42, 0.12], [0.567, 0.42, 0.12]], luken: [[0.125, 0.55], [0.325, 0.5], [0.44, 0.5]] },
+      plicht: [0.62, 0.843], suell: 0.2, rad: 0.735, sprayhood: '#d8cdb4', persenning: '#d8cdb4',
+    },
+    saildrive: true, prop: 'falt', steering: 'rad', enginePower: 27 * 0.7355, // Volvo Penta MD11C, 27 PS, Saildrive 110 S
+    sectionFullness: 1.9,
+  },
+  rig: {
+    // I, J, P, E nach swedesail.de; Vorstag bei gut 3/4 der Masthöhe (Durchfahrtshöhe 18,1 m)
+    rigType: 'slup_frak', I: 13.0, J: 4.4, P: 15.2, E: 4.85, mastFromBow: 6.1, boomHeight: 1.3,
+    mastHeightFactor: 1, fractional: 0.78, headsailOverlap: 1.05, handling: 'stagreiter', furl: 0,
+    secondJib: 'keine', cloth: 'dacron_neu', mainReef: 0, mainRoach: 0.1, bowsprit: 0,
+  },
+};
+
+const ALLE_HAFENBOOTE: BoatPreset[] = [...BOATS.filter((b) => b.id !== 'vindo50'), SCHAERENKREUZER, ...MOTOR_BOATS];
+/** alle Boote im Hafen: Segler und Motorboote. Die Vindö 50 Slup gibt es nur im Segelplan (Lektionen, Vergleich mit der Ketsch); hier fährt statt ihrer die Vindö 40.
+ *  Boote hinter einem ausgeschalteten Schalter fehlen; die Seite stellt die Liste mit bootsSchalter nach (dieselbe Liste, damit alle Importe sie sehen) */
+export const HARBOR_BOATS: BoatPreset[] = ALLE_HAFENBOOTE.filter((b) => !b.schalter);
+/** Liste der Hafenboote nach dem Stand der Schalter neu füllen */
+export function bootsSchalter(an: (id: NonNullable<BoatPreset['schalter']>) => boolean) {
+  HARBOR_BOATS.splice(0, HARBOR_BOATS.length, ...ALLE_HAFENBOOTE.filter((b) => !b.schalter || an(b.schalter)));
+}
 
 /** Alte Kennungen (Links von außen) → aktuelle Presets */
 const ALIAS: Record<string, string> = { auguste: 'vindo50ketch' };

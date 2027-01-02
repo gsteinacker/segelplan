@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Page } from 'puppeteer-core';
-import { findBoat, HARBOR_BOATS } from '../src/model/boats';
+import { bootsSchalter, findBoat, HARBOR_BOATS } from '../src/model/boats';
 import { hoeheAt } from '../src/hafen/harbor';
 import { istWasser, pointIn } from '../src/hafen/kai';
 import { buildPlanHarbor } from '../src/hafen/planHarbor';
@@ -21,6 +21,7 @@ interface Blick { boot: [x: number, y: number, kurs: number]; kamera: P3; blick:
 const ROOT = resolve(import.meta.dirname, '..'), AUS = join(ROOT, 'segelschule/bilder'), PROBEN = join(ROOT, '.cache/startbilder'), WAHL = join(ROOT, 'scripts/data/startbilder.json');
 /** von Hand: fester Blick oder nur ein anderes Ziel, auf das die Suche schaut (etwa die Altstadt statt der Marina) */
 const wahl: Record<string, Blick | { ziel: [x: number, y: number]; ab?: number }> = existsSync(WAHL) ? JSON.parse(readFileSync(WAHL, 'utf8')) : {};
+bootsSchalter(() => true);
 const args = process.argv.slice(2), proben = args.includes('--proben'), nur = args.filter((a) => !a.startsWith('--'));
 const boote = HARBOR_BOATS.map((b) => b.id).filter((id) => !nur.length || nur.includes('boote') || nur.includes(id));
 for (const d of [join(AUS, 'haefen'), join(AUS, 'vorschau'), join(AUS, 'boote'), PROBEN]) mkdirSync(d, { recursive: true });
@@ -85,7 +86,7 @@ const app = await baue(ROOT), warte = (ms: number) => new Promise((r) => setTime
 async function seite(p: Page, boot: string, hafen: string, [width, height] = [640, 420], zeit = 'tag') {
   await p.setViewport({ width, height });
   await p.evaluateOnNewDocument('globalThis.__name = (f) => f; localStorage.setItem("hafen.qualitaet", "hoch")');
-  await p.goto(`${app.url}hafenkino/?boot=${boot}&hafen=${hafen}&zeit=${zeit}${probe(hafen)}`, { waitUntil: 'load', timeout: 150_000 });
+  await p.goto(`${app.url}hafenkino/?boot=${boot}&hafen=${hafen}&zeit=${zeit}${probe(hafen, boot)}`, { waitUntil: 'load', timeout: 150_000 });
   await p.waitForFunction(() => (window as any).__hafen?.mooring && !document.getElementById('laden'), { timeout: 150_000 });
   await p.addStyleTag({ content: '#app > *:not(#viewport), .hplan, #viewport > *:not(canvas) { visibility: hidden !important }' });
 }

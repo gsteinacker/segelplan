@@ -1,3 +1,4 @@
+import type { SchalterId } from '../ui/schalter';
 // Gemeinsame Typen. Längen in Metern, Massen in kg, Winkel in Grad (wenn nicht anders angegeben).
 
 /** flach: durchgehender flacher Kiel eines Verdränger-Motorboots, Propeller und Ruder dahinter */
@@ -245,6 +246,8 @@ export interface BoatPreset {
   motor?: MotorSuperstructure;
   /** Erprobte Trimmung für den Start (12 kn, am Wind); sonst wird aus dem Wind geschätzt */
   startTrims?: Partial<Trims>;
+  /** nur im Hafenkino zu sehen, solange dieser Schalter an ist (docs/schalter.md) */
+  schalter?: SchalterId;
 }
 
 export interface WindState {

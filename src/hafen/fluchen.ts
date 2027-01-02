@@ -53,6 +53,13 @@ const WERKSTATT: Record<Rumpfart, Record<'kratzer' | 'macke', string[]>> = {
     macke: ['Ausbeulen. Klopfen, gucken, klopfen. Mein Hobby.', 'Da muss der Schweißer ran. Der kennt mich schon.', 'Spachtel auf Alu. Das wird ein langer Winter.'],
   },
 };
+/** Mit dem Schärenkreuzer denkt er beim ersten Rums jeder Fahrt an Erdmann Braschos (Segeljournalist, Eigner der Swede 55 Gamle Swede, Idee vom 2026-12-30).
+ *  Nur freundlich: Was Erdmann sagen würde, steht nicht da */
+const ERDMANN = {
+  leicht: ['Pst. Nicht dem Erdmann erzählen.', 'Gut, dass Erdmann das nicht gesehen hat.', 'Ein Schärenkreuzer verzeiht viel. Erdmann eher nicht.'],
+  hart: ['Wenn das der Erdmann Braschos gesehen hätte …', 'Das schreibt Erdmann zum Glück nicht auf swedesail.de.', 'Hoffentlich hat Erdmann gerade nicht hergeschaut.', 'Sechzehn Meter Reimers, und ich fahr sie gegen die Wand. Erdmann darf das nie erfahren.'],
+};
+const ANSTOSS: Fluchgrund[] = ['kai', 'steg', 'dalbe', 'boot', 'heck', 'kratzer', 'macke'];
 /** ab der vierten Panne platzt ihm bei jeder zweiten Gelegenheit der Kragen */
 const ANFALL = [
   'Mir reicht’s! Ich verkauf den Kahn!', 'Kruzifix, Sakrament, ich fahr nur noch Tretboot!', 'Alle still! Keiner sagt was! KEINER!', 'Morgen kauf ich einen Wohnwagen!', 'Ich geh jetzt unter Deck und komm nie wieder rauf!',
@@ -67,17 +74,24 @@ const PAUSE: Partial<Record<Fluchgrund, number>> = { leine: 25, klemmt: 15, crew
 export class Skipperlaune {
   private wut = 0;
   private gesagt: string[] = [];
+  private erdmannDran = true;
   private zuletzt: Partial<Record<Fluchgrund, number>> = {};
   /** bis dahin (s) redet er noch, mit diesem Rang */
   private redet = { bis: -1, rang: 0 };
   constructor(private zufall: () => number = Math.random) {}
-  neu() { this.wut = 0; this.gesagt = this.gesagt.filter((s) => SPRUECHE.prost.includes(s)); /* Trinksprüche wechseln auch von Anleger zu Anleger ab */ this.zuletzt = {}; this.redet = { bis: -1, rang: 0 }; }
+  neu() { this.wut = 0; this.gesagt = this.gesagt.filter((s) => SPRUECHE.prost.includes(s)); /* Trinksprüche wechseln auch von Anleger zu Anleger ab */ this.zuletzt = {}; this.redet = { bis: -1, rang: 0 }; this.erdmannDran = true; }
   /** Beim Anstoßen fällt er sich selbst ins Wort: Zu jedem Bier gehört ein Trinkspruch */
   verstumme() { this.redet = { bis: -1, rang: 0 }; }
   /** t = Uhr in s; heftig zählt doppelt. null: Er schweigt, weil er noch redet, sich gerade erst aufgeregt hat oder nichts zu meckern hatte */
-  sagt(grund: Fluchgrund, t: number, heftig = false, rumpf: Rumpfart = 'gfk'): string | null {
+  sagt(grund: Fluchgrund, t: number, heftig = false, rumpf: Rumpfart = 'gfk', schaerenkreuzer = false): string | null {
     if (t < this.redet.bis && RANG[grund] <= this.redet.rang) return null;
     if (t - (this.zuletzt[grund] ?? -1e9) < (PAUSE[grund] ?? 0)) return null;
+    if (schaerenkreuzer && this.erdmannDran && ANSTOSS.includes(grund)) {
+      this.erdmannDran = false; this.wut += heftig ? 2 : 1;
+      const liste = ERDMANN[heftig || grund === 'macke' ? 'hart' : 'leicht'], wort = liste[Math.min(liste.length - 1, Math.floor(this.zufall() * liste.length))];
+      this.zuletzt[grund] = t; this.redet = { bis: t + dauer(wort), rang: RANG[grund] };
+      return wort;
+    }
     if (grund === 'geschafft') { if (this.wut < 2) return null; this.wut = 0; } else if (grund !== 'prost' && grund !== 'russ') this.wut += heftig ? 2 : 1;
     const liste = grund !== 'geschafft' && grund !== 'prost' && grund !== 'russ' && this.wut >= 4 && this.zufall() < 0.5 ? ANFALL
       : grund === 'kratzer' || grund === 'macke' ? WERKSTATT[rumpf][grund] : SPRUECHE[grund];

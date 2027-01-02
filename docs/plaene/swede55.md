@@ -75,3 +75,10 @@ Nur mit der Swede 55 und nur einmal je Fahrt, damit es nicht nervt.
 - Keinen Segelplan-Auftritt, bis die Segelmodelle geprüft sind.
 - Keine eigene Physik für Backstagen; sie sind nur Bild und Gewohnheit.
 - Keine Fotos in der App.
+
+## Stand 2027-01-02
+
+Gebaut: Boot mit Maßen von Gamle Swede und Aussehen nach Einrichtungsplan und Fotos, hinter `fels` (Feld `schalter` am Boot, `bootsSchalter` in `src/model/boats.ts`),
+drei Törns (Käringön, Gullholmen, Roparen am Fels; Törns zu ausgeschalteten Häfen oder Booten zieht `mischer` nicht), Erdmann-Sprüche beim ersten Rums jeder Fahrt,
+Kachelbild. Alle Lektionen durchgefahren: „Rückwärts in die Box“ und „Wenden zwischen Dalben“ kommen mit 16 m nicht zum Ziel und fallen für sie weg (`gehtNicht`).
+Offen: Spruch beim Einsegeln in einen Schärenhafen, Decksprung stärker als die Faustregel (Bug 1,10 m), eigene Fahrwege für die zwei Lektionen, Gastboot in Bohuslän.
